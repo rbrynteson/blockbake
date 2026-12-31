@@ -1,0 +1,160 @@
+{
+  "blocks": [
+    {
+      "id": "0000000000000000000000b10c000001",
+      "text": [
+        {
+          "text": "A shared vegetable garden run by neighbors. Everyone is welcome, with or without a green thumb."
+        }
+      ],
+      "type": "paragraph"
+    },
+    {
+      "color": "green_background",
+      "icon": {
+        "emoji": "🌱"
+      },
+      "id": "0000000000000000000000b10c000002",
+      "text": [
+        {
+          "bold": true,
+          "text": "Spring sign-up is open. "
+        },
+        {
+          "text": "Plots go quickly, so "
+        },
+        {
+          "page": "5a3b1e51700000000000000000000002",
+          "text": "reserve yours"
+        },
+        {
+          "text": " before March."
+        }
+      ],
+      "type": "callout"
+    },
+    {
+      "caption": [
+        {
+          "text": "Raised beds along the south fence"
+        }
+      ],
+      "height": 675,
+      "id": "0000000000000000000000b10c000003",
+      "media": "a990da98b14e7af3dac1.png",
+      "type": "image",
+      "width": 1200
+    },
+    {
+      "id": "0000000000000000000000b10c000004",
+      "text": [
+        {
+          "text": "Find your way"
+        }
+      ],
+      "type": "heading_1"
+    },
+    {
+      "id": "5a3b1e51700000000000000000000002",
+      "page": "5a3b1e51700000000000000000000002",
+      "type": "child_page"
+    },
+    {
+      "id": "5a3b1e51700000000000000000000003",
+      "page": "5a3b1e51700000000000000000000003",
+      "type": "child_page"
+    },
+    {
+      "id": "5a3b1e51700000000000000000000004",
+      "page": "5a3b1e51700000000000000000000004",
+      "type": "child_page"
+    },
+    {
+      "id": "0000000000000000000000b10c000005",
+      "text": [
+        {
+          "text": "What to bring"
+        }
+      ],
+      "type": "heading_1"
+    },
+    {
+      "id": "0000000000000000000000b10c000006",
+      "text": [
+        {
+          "text": "Gloves"
+        }
+      ],
+      "type": "bulleted_list_item"
+    },
+    {
+      "children": [
+        {
+          "id": "0000000000000000000000b10c000007",
+          "text": [
+            {
+              "text": "At least one bottle each"
+            }
+          ],
+          "type": "bulleted_list_item"
+        },
+        {
+          "id": "0000000000000000000000b10c000008",
+          "text": [
+            {
+              "text": "A refill tap is by the shed"
+            }
+          ],
+          "type": "bulleted_list_item"
+        }
+      ],
+      "id": "0000000000000000000000b10c000009",
+      "text": [
+        {
+          "text": "Water, especially in "
+        },
+        {
+          "italic": true,
+          "text": "July"
+        }
+      ],
+      "type": "bulleted_list_item"
+    },
+    {
+      "id": "0000000000000000000000b10c00000a",
+      "text": [
+        {
+          "text": "A hat"
+        }
+      ],
+      "type": "bulleted_list_item"
+    },
+    {
+      "id": "0000000000000000000000b10c00000b",
+      "type": "divider"
+    },
+    {
+      "id": "0000000000000000000000b10c00000c",
+      "text": [
+        {
+          "text": "Questions? Email "
+        },
+        {
+          "text": "hello@garden.example",
+          "url": "mailto:hello@garden.example"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "type": "paragraph"
+    }
+  ],
+  "icon": {
+    "emoji": "🍁"
+  },
+  "id": "5a3b1e51700000000000000000000001",
+  "lastEdited": "2026-09-01T10:00:00.000Z",
+  "parent": null,
+  "title": "Maple Street Garden"
+}

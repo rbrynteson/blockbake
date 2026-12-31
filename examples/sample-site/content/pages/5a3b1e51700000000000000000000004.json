@@ -1,0 +1,148 @@
+{
+  "blocks": [
+    {
+      "children": [
+        {
+          "id": "0000000000000000000000b10c000020",
+          "text": [
+            {
+              "text": "Yes, on a leash."
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "id": "0000000000000000000000b10c000021",
+      "text": [
+        {
+          "text": "Can I bring my dog?"
+        }
+      ],
+      "type": "toggle"
+    },
+    {
+      "children": [
+        {
+          "id": "0000000000000000000000b10c000022",
+          "text": [
+            {
+              "text": "See the "
+            },
+            {
+              "anchor": "aaaa0000000000000000000000000001",
+              "page": "5a3b1e51700000000000000000000002",
+              "text": "price table"
+            },
+            {
+              "text": "."
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "id": "0000000000000000000000b10c000023",
+      "text": [
+        {
+          "text": "What does a plot cost?"
+        }
+      ],
+      "toggle": true,
+      "type": "heading_2"
+    },
+    {
+      "id": "0000000000000000000000b10c000024",
+      "text": [
+        {
+          "text": "Tap timer settings"
+        }
+      ],
+      "type": "heading_3"
+    },
+    {
+      "caption": [
+        {
+          "text": "Current watering times"
+        }
+      ],
+      "id": "0000000000000000000000b10c000025",
+      "language": "plain text",
+      "text": [
+        {
+          "text": "zone 1: 06:00 <10 min>\nzone 2: 06:15 <10 min>"
+        }
+      ],
+      "type": "code"
+    },
+    {
+      "caption": [
+        {
+          "text": "Local frost dates"
+        }
+      ],
+      "id": "0000000000000000000000b10c000026",
+      "type": "bookmark",
+      "url": "https://www.example.org/frost-dates"
+    },
+    {
+      "id": "0000000000000000000000b10c000027",
+      "text": [
+        {
+          "text": "Colors: "
+        },
+        {
+          "color": "red",
+          "text": "red"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "color": "yellow_background",
+          "text": "highlighted"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "text": "underlined",
+          "underline": true
+        },
+        {
+          "text": ", "
+        },
+        {
+          "strikethrough": true,
+          "text": "crossed out"
+        },
+        {
+          "text": ", "
+        },
+        {
+          "code": true,
+          "text": "code"
+        },
+        {
+          "text": "."
+        }
+      ],
+      "type": "paragraph"
+    },
+    {
+      "id": "5a3b1e51700000000000000000000007",
+      "page": "5a3b1e51700000000000000000000007",
+      "type": "child_page"
+    }
+  ],
+  "cover": {
+    "height": 400,
+    "media": "f4ea7dde335b5c885702.png",
+    "width": 1500
+  },
+  "icon": {
+    "emoji": "❓"
+  },
+  "id": "5a3b1e51700000000000000000000004",
+  "lastEdited": "2026-09-01T10:00:00.000Z",
+  "parent": "5a3b1e51700000000000000000000001",
+  "title": "Questions"
+}

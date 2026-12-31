@@ -149,6 +149,7 @@ figcaption {
     width: 100%;
     height: clamp(9rem, 26vw, 16rem);
     object-fit: cover;
+    margin-bottom: 1.5rem;
 }
 
 .page-icon {
@@ -267,6 +268,11 @@ th {
     align-items: center;
     gap: .5rem;
     padding: .2rem 0;
+    text-decoration: none;
+}
+
+.page-link a > span:last-child, .bookmark a > span {
+    text-decoration: underline;
 }
 
 .page-link-icon {
@@ -283,6 +289,7 @@ th {
     justify-content: space-between;
     gap: .25rem 1rem;
     padding: .75rem 1rem;
+    text-decoration: none;
     border: 1px solid var(--line);
     border-radius: 6px;
 }

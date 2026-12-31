@@ -1,0 +1,20 @@
+{
+  "blocks": [
+    {
+      "id": "0000000000000000000000b10c000028",
+      "text": [
+        {
+          "text": "Two hours a month keeps the paths clear and the compost turning."
+        }
+      ],
+      "type": "paragraph"
+    }
+  ],
+  "icon": {
+    "emoji": "🤝"
+  },
+  "id": "5a3b1e51700000000000000000000007",
+  "lastEdited": "2026-09-01T10:00:00.000Z",
+  "parent": "5a3b1e51700000000000000000000004",
+  "title": "Volunteer"
+}

@@ -1,0 +1,98 @@
+{
+  "blocks": [
+    {
+      "id": "0000000000000000000000b10c00001a",
+      "text": [
+        {
+          "text": "Work days start at 9 a.m. See "
+        },
+        {
+          "mention": "page",
+          "page": "5a3b1e51700000000000000000000002"
+        },
+        {
+          "text": " for prices."
+        }
+      ],
+      "type": "paragraph"
+    },
+    {
+      "children": [
+        {
+          "cells": [
+            [
+              {
+                "text": "Date"
+              }
+            ],
+            [
+              {
+                "text": "Event"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c00001b",
+          "type": "table_row"
+        },
+        {
+          "cells": [
+            [
+              {
+                "text": "March 6"
+              }
+            ],
+            [
+              {
+                "text": "Welcome day"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c00001c",
+          "type": "table_row"
+        },
+        {
+          "cells": [
+            [
+              {
+                "text": "May 15"
+              }
+            ],
+            [
+              {
+                "text": "Planting day"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c00001d",
+          "type": "table_row"
+        },
+        {
+          "cells": [
+            [
+              {
+                "text": "October 9"
+              }
+            ],
+            [
+              {
+                "text": "Harvest supper"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c00001e",
+          "type": "table_row"
+        }
+      ],
+      "columnHeader": true,
+      "id": "0000000000000000000000b10c00001f",
+      "type": "table"
+    }
+  ],
+  "icon": {
+    "emoji": "📅"
+  },
+  "id": "5a3b1e51700000000000000000000003",
+  "lastEdited": "2026-09-01T10:00:00.000Z",
+  "parent": "5a3b1e51700000000000000000000001",
+  "title": "Garden Calendar"
+}

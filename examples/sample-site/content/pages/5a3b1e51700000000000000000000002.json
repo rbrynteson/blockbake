@@ -1,0 +1,180 @@
+{
+  "blocks": [
+    {
+      "id": "0000000000000000000000b10c00000d",
+      "text": [
+        {
+          "text": "Fees cover water, tools and the compost delivery."
+        }
+      ],
+      "type": "paragraph"
+    },
+    {
+      "id": "aaaa0000000000000000000000000001",
+      "text": [
+        {
+          "text": "Prices"
+        }
+      ],
+      "type": "heading_2"
+    },
+    {
+      "children": [
+        {
+          "cells": [
+            [
+              {
+                "text": "Plot"
+              }
+            ],
+            [
+              {
+                "text": "Size"
+              }
+            ],
+            [
+              {
+                "text": "Yearly fee"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c00000e",
+          "type": "table_row"
+        },
+        {
+          "cells": [
+            [
+              {
+                "text": "Small"
+              }
+            ],
+            [
+              {
+                "text": "4 × 4 ft"
+              }
+            ],
+            [
+              {
+                "text": "$20"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c00000f",
+          "type": "table_row"
+        },
+        {
+          "cells": [
+            [
+              {
+                "text": "Large"
+              }
+            ],
+            [
+              {
+                "text": "4 × 12 ft"
+              }
+            ],
+            [
+              {
+                "bold": true,
+                "text": "$45"
+              }
+            ]
+          ],
+          "id": "0000000000000000000000b10c000010",
+          "type": "table_row"
+        }
+      ],
+      "columnHeader": true,
+      "id": "0000000000000000000000b10c000011",
+      "type": "table"
+    },
+    {
+      "id": "0000000000000000000000b10c000012",
+      "text": [
+        {
+          "text": "How to join"
+        }
+      ],
+      "type": "heading_2"
+    },
+    {
+      "format": "numbers",
+      "id": "0000000000000000000000b10c000013",
+      "start": 1,
+      "text": [
+        {
+          "text": "Pick a plot on the map"
+        }
+      ],
+      "type": "numbered_list_item"
+    },
+    {
+      "id": "0000000000000000000000b10c000014",
+      "text": [
+        {
+          "text": "Fill in the form by the gate"
+        }
+      ],
+      "type": "numbered_list_item"
+    },
+    {
+      "id": "0000000000000000000000b10c000015",
+      "text": [
+        {
+          "text": "Come to the welcome day on "
+        },
+        {
+          "date": {
+            "start": "2027-03-06"
+          }
+        }
+      ],
+      "type": "numbered_list_item"
+    },
+    {
+      "id": "0000000000000000000000b10c000016",
+      "text": [
+        {
+          "text": "Before your first day"
+        }
+      ],
+      "type": "heading_2"
+    },
+    {
+      "checked": true,
+      "id": "0000000000000000000000b10c000017",
+      "text": [
+        {
+          "text": "Read the rules"
+        }
+      ],
+      "type": "to_do"
+    },
+    {
+      "id": "0000000000000000000000b10c000018",
+      "text": [
+        {
+          "text": "Find your plot marker"
+        }
+      ],
+      "type": "to_do"
+    },
+    {
+      "id": "0000000000000000000000b10c000019",
+      "text": [
+        {
+          "text": "The best time to plant a tomato is after the last frost."
+        }
+      ],
+      "type": "quote"
+    }
+  ],
+  "icon": {
+    "emoji": "🥕"
+  },
+  "id": "5a3b1e51700000000000000000000002",
+  "lastEdited": "2026-09-01T10:00:00.000Z",
+  "parent": "5a3b1e51700000000000000000000001",
+  "title": "Plots & Fees"
+}
