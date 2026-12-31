@@ -97,6 +97,11 @@ h1 {
     margin: 0 0 1.5rem;
 }
 
+/* Bold text in Notion headings should not become extra heavy. */
+:is(h1, h2, h3, h4, h5, th) strong {
+    font-weight: inherit;
+}
+
 h2 { font-size: 1.6rem; }
 h3 { font-size: 1.3rem; }
 h4 { font-size: 1.1rem; }
