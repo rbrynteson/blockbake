@@ -80,6 +80,7 @@ export async function buildSite(siteDir, config) {
                 description: seo.description || (page.id === config.home && config.seo.description) || firstText(page, renderer),
                 path: urlPath,
                 image: firstImage(page),
+                cover: renderCover(page, renderer),
                 body: renderBody(page, renderer),
             });
             for (const name of renderer.mediaUsed) media.add(name);
@@ -121,14 +122,19 @@ export async function buildSite(siteDir, config) {
  * @param {import('../render/renderer.js').SavedPage} page
  * @param {Renderer} r
  */
+function renderCover(page, r) {
+    if (!page.cover) return '';
+    const src = 'media' in page.cover ? r.media(page.cover.media) : page.cover.url;
+    const { width, height } = /** @type {any} */ (page.cover);
+    return src ? `<img${attributes({ class: 'cover', src, alt: '', width, height })}>` : '';
+}
+
+/**
+ * @param {import('../render/renderer.js').SavedPage} page
+ * @param {Renderer} r
+ */
 function renderBody(page, r) {
-    let cover = '';
-    if (page.cover) {
-        const src = 'media' in page.cover ? r.media(page.cover.media) : page.cover.url;
-        const { width, height } = /** @type {any} */ (page.cover);
-        if (src) cover = `<img${attributes({ class: 'cover', src, alt: '', width, height })}>\n`;
-    }
-    return `${cover}${r.icon(page.icon, 'page-icon')}<h1>${escapeHtml(page.title)}</h1>\n${r.blocks(page.blocks)}`;
+    return `${r.icon(page.icon, 'page-icon')}<h1>${escapeHtml(page.title)}</h1>\n${r.blocks(page.blocks)}`;
 }
 
 /**

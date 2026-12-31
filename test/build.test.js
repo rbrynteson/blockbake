@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -213,4 +213,14 @@ test('paths with spaces work', async (t) => {
     const dir = path.join(site.dir, 'my other site');
     await mkdir(dir);
     assert.match((await site.run('build', '--site', 'my other site')).error, /no blockbake\.config\.mjs/);
+});
+
+test('a page cover sits outside the text column', async (t) => {
+    const site = await makeSite(t);
+    assert.equal((await site.run('pull', '--yes')).code, 0);
+    assert.equal((await site.run('build')).code, 0);
+    const pages = (await readdir(path.join(site.dir, 'dist'))).filter((name) => name.endsWith('.html'));
+    const html = (await Promise.all(pages.map((name) => site.read(`dist/${name}`)))).filter((text) => text.includes('class="cover"'));
+    assert.equal(html.length, 1);
+    assert.ok(html[0].indexOf('class="cover"') < html[0].indexOf('<main'));
 });

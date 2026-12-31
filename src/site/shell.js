@@ -12,7 +12,7 @@ import { attributes, escapeHtml } from '../render/html.js';
 /**
  * Wraps page content in a full HTML document.
  * @param {Shell} shell
- * @param {{ title: string, description?: string, path?: string, image?: string, body: string, noindex?: boolean }} page
+ * @param {{ title: string, description?: string, path?: string, image?: string, cover?: string, body: string, noindex?: boolean }} page
  */
 export function renderDocument({ config, stylesheet, header, footer, favicon }, page) {
     const isHome = page.path === '/';
@@ -49,6 +49,7 @@ ${head.join('\n')}
 <body>
 <a class="skip" href="#content">Skip to content</a>
 ${top}
+${page.cover ?? ''}
 <main id="content">
 ${page.body}
 </main>

@@ -155,12 +155,16 @@ figcaption {
     font-size: .9rem;
 }
 
+/* Runs the full width of the window, like a cover in Notion. */
 .cover {
     display: block;
     width: 100%;
-    height: clamp(9rem, 26vw, 16rem);
+    height: clamp(9rem, 30vh, 17.5rem);
     object-fit: cover;
-    margin-bottom: 1.5rem;
+}
+
+.site-header + .cover {
+    margin-top: 1.25rem;
 }
 
 .page-icon {
