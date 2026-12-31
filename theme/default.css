@@ -111,6 +111,12 @@ p, ul, ol, blockquote, figure, pre, .callout, .table, details {
     margin: 0 0 1rem;
 }
 
+/* A blank line in Notion. Several in a row add up. */
+.blank {
+    height: 1rem;
+    margin: 0;
+}
+
 ul, ol {
     padding-left: 1.6rem;
 }

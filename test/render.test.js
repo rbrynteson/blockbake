@@ -39,7 +39,7 @@ async function render(blocks, { image = { media: 'abc.png', width: 80, height: 6
 
 test('paragraph, with nested blocks and blank lines', async () => {
     const { html } = await render([p('One', { children: [p('Inside')] }), p(''), p('Two\nlines')]);
-    assert.equal(html, '<p>One</p><div class="indent"><p>Inside</p></div><p>Two<br>lines</p>');
+    assert.equal(html, '<p>One</p><div class="indent"><p>Inside</p></div><p class="blank"></p><p>Two<br>lines</p>');
 });
 
 test('headings sit below the page title and get unique IDs', async () => {
