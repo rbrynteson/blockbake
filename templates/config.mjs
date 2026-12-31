@@ -1,0 +1,52 @@
+/** @type {import('blockbake').SiteConfig} */
+export default {
+    siteName: __SITE_NAME__,
+    language: 'en',
+
+    // Your own domain, such as 'example.com'. Leave it empty while you use a test address.
+    domain: '',
+
+    // The Notion link to your home page. Every page under it becomes part of the site.
+    home: __HOME__,
+
+    // Optional. Pages not listed here get an address from their title.
+    slugs: {
+        // '/about': 'https://app.notion.com/p/...',
+    },
+
+    // Pages that must never be published, along with everything under them.
+    exclude: [],
+
+    // Pages outside the home page that should be published too.
+    include: [],
+
+    // 'hold' keeps new Notion pages off the site until you approve them.
+    // 'publish' puts them online with the next build, including unfinished drafts.
+    newPages: 'hold',
+
+    theme: {
+        accent: '#1f6feb',
+        font: 'system', // or 'serif' or 'mono'
+        // css: './custom.css',
+        // header: './header.html',
+        // footer: './footer.html',
+    },
+
+    seo: {
+        // Change to true when the site is ready for search engines. This needs a domain.
+        indexing: false,
+        description: '',
+        pages: {
+            // 'NOTION_PAGE_ID': { title: '...', description: '...' },
+        },
+    },
+
+    redirects: {
+        // '/old-page': '/new-page',
+    },
+
+    checks: {
+        // Stop if this share of pages disappears at once. 0.3 means 30%.
+        maxPageDrop: 0.3,
+    },
+};
