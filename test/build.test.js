@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { run } from '../src/cli/main.js';
+import { redirects } from '../src/site/extras.js';
 import { makeSite } from './fixtures/helpers.js';
 import { dashed, p, text } from './fixtures/notion.js';
 import { IDS } from './fixtures/sample-site.js';
@@ -66,8 +67,7 @@ test('old addresses redirect: config, moved pages and Notion links', async (t) =
         '/old /questions 301',
         '/garden-calendar /calendar 301',
         `/${IDS.calendar} /calendar 301`,
-        `/Garden-Calendar-${IDS.calendar} /calendar 301`,
-        `/Plots-Fees-${IDS.plots} /plots-and-fees 301`,
+        `/*-${IDS.calendar} /calendar 301`,
     ]) {
         assert.ok(rules.includes(rule), rule);
     }
@@ -75,6 +75,14 @@ test('old addresses redirect: config, moved pages and Notion links', async (t) =
     assert.equal((await site.run('check')).code, 0);
     await site.configure({ redirects: { '/questions': '/' } });
     assert.match((await site.run('build')).error, /a page already lives there/);
+});
+
+test('large sites stay within the wildcard limit', () => {
+    const pages = Array.from({ length: 130 }, (_, n) => ({ id: n.toString(16).padStart(32, '0'), title: `Page ${n}`, path: `/page-${n}` }));
+    const lines = redirects({ configured: {}, lock: { version: 1, pages: {}, redirects: {} }, pages }).text.trim().split('\n');
+    assert.equal(lines.filter((line) => line.startsWith('/*')).length, 100);
+    assert.ok(lines.findIndex((line) => line.startsWith('/*')) === 160);
+    assert.ok(lines.includes(`/Page-120-${pages[120].id} /page-120 301`));
 });
 
 test('theme files are used as written', async (t) => {
@@ -172,7 +180,7 @@ test('dev serves the site like the real host, and rebuilds on changes', async (t
     try {
         assert.match(await (await get('/')).text(), /<h1>Maple Street Garden/);
         assert.equal((await get('/questions')).status, 200);
-        for (const [from, to] of [['/questions.html', '/questions'], ['/questions/', '/questions'], ['/index.html', '/'], [`/${IDS.plots}`, '/plots-and-fees']]) {
+        for (const [from, to] of [['/questions.html', '/questions'], ['/questions/', '/questions'], ['/index.html', '/'], [`/${IDS.plots}`, '/plots-and-fees'], [`/An-Older-Title-${IDS.plots}`, '/plots-and-fees']]) {
             assert.equal((await get(from)).headers.get('location'), to, from);
         }
         const missing = await get('/nope');

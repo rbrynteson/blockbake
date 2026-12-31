@@ -1,8 +1,9 @@
 import { escapeHtml } from '../render/html.js';
 import { UserError } from '../util/errors.js';
 
-/** Cloudflare ignores plain redirects past this number. */
+/** Cloudflare's limits for plain redirects and for ones with a wildcard. */
 const MAX_REDIRECTS = 2000;
+const MAX_WILDCARDS = 100;
 
 /**
  * @param {string} domain
@@ -83,14 +84,17 @@ export function redirects({ configured, lock, pages }) {
     }
     for (const [from, id] of Object.entries(lock.redirects)) add(from, /** @type {string} */ (paths.get(id)));
     // People have bookmarks from when the site was served by Notion itself.
-    for (const { id, title, path } of pages) {
-        add(`/${id}`, path);
+    // The wildcard also covers titles the page had before. Past the limit, only the current title works.
+    for (const { id } of pages) add(`/${id}`, /** @type {string} */ (paths.get(id)));
+    for (const { id, title, path } of pages.slice(MAX_WILDCARDS)) {
         const name = notionTitle(title);
         if (name) add(`/${name}-${id}`, path);
     }
     const lines = [...rules].map(([from, to]) => `${from} ${to} 301`);
     const kept = lines.slice(0, MAX_REDIRECTS);
-    return { text: `${kept.join('\n')}\n`, dropped: lines.length - kept.length };
+    // Cloudflare wants these after the plain ones.
+    const wildcards = pages.slice(0, MAX_WILDCARDS).map(({ id, path }) => `/*-${id} ${encodePath(path)} 301`);
+    return { text: `${[...kept, ...wildcards].join('\n')}\n`, dropped: lines.length - kept.length };
 }
 
 /**

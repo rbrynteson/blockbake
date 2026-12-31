@@ -67,7 +67,7 @@ async function respond(dist, request, response) {
     // Only names from this list are ever opened, so a request cannot reach outside dist/.
     const files = new Set(await listFiles(dist));
     const redirects = (await readFile(path.join(dist, '_redirects'), 'utf8')).split('\n').map((line) => line.split(' '));
-    const rule = redirects.find(([from]) => from === raw);
+    const rule = redirects.find(([from]) => from === raw || (from.startsWith('/*') && raw.endsWith(from.slice(2))));
     if (rule) {
         response.writeHead(Number(rule[2]), { Location: rule[1] }).end();
         return;
