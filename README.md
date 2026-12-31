@@ -1,0 +1,426 @@
+# Blockbake
+
+**Fast static websites from your Notion pages.**
+
+Write in Notion. Blockbake turns a page and everything under it into a plain,
+fast website on your own domain, and keeps it up to date every night.
+
+- **Fast.** Visitors get a small HTML page and one stylesheet, with no JavaScript.
+- **Free to run.** Works with the free plans of Notion, GitHub and Cloudflare.
+- **Private by default.** Your Notion pages don't need to be public, and new pages wait for your approval.
+- **Safe.** If an update fails, the site that is online stays as it was.
+
+Works with Notion. Not affiliated with, endorsed by or sponsored by Notion.
+
+## Contents
+
+- [Before you start](#before-you-start)
+- Set up your site
+  1. [Create the site folder](#1-create-the-site-folder)
+  2. [Connect Notion](#2-connect-notion)
+  3. [Download and preview](#3-download-and-preview)
+  4. [Put it online](#4-put-it-online)
+  5. [Add your domain](#5-add-your-domain-optional) (optional)
+  6. [Turn on HTTPS and redirect www](#6-turn-on-https-and-redirect-www-optional) (optional)
+  7. [Turn on automatic updates](#7-turn-on-automatic-updates)
+- [Everyday use](#everyday-use)
+- [Settings](#settings)
+- [Commands](#commands)
+- [What works from Notion](#what-works-from-notion)
+- [Problems and fixes](#problems-and-fixes)
+- [Privacy](#privacy)
+- [Working on Blockbake](#working-on-blockbake)
+
+## Before you start
+
+You need:
+
+- [Node.js](https://nodejs.org) 22.19 or newer
+- [Git](https://git-scm.com)
+- A Notion workspace where you are a **workspace owner**
+- A free [Cloudflare](https://dash.cloudflare.com/sign-up) account, which hosts the site
+- A free [GitHub](https://github.com/signup) account, for automatic updates
+- A domain, if you want your own address. You can start without one.
+
+In Notion, put the whole site under one page. That page becomes your home page,
+and each page under it becomes a page on the site.
+
+> [!IMPORTANT]
+> Every page under your home page can end up on the site. Move private notes and
+> drafts somewhere else first, or list them under `exclude` in the settings.
+
+## 1. Create the site folder
+
+Open a terminal and run these one at a time. Use any folder name you like. It
+also becomes part of your test address.
+
+```bash
+mkdir my-site
+```
+```bash
+cd my-site
+```
+```bash
+npm init -y
+```
+```bash
+npm install blockbake
+```
+```bash
+npx blockbake init
+```
+
+`init` asks for the site's name and the link to your home page. To get the link,
+open the page in Notion and choose **Share**, then **Copy link**.
+
+Then install the Cloudflare tool that `init` added:
+
+```bash
+npm install
+```
+
+## 2. Connect Notion
+
+Blockbake needs a token that lets it read your pages.
+
+**Create the connection**
+
+1. Open [Notion's connections page](https://app.notion.com/developers/connections).
+2. Check that the sidebar shows the workspace that holds your pages. You can't change this later.
+3. On the **Developer connections** tab, select **New connection**.
+4. Type a **Connection name**, such as `My website`. The create button stays gray until you do.
+5. Under **Authentication method**, choose **API token**.
+6. If you see **Token expiration**, choose **No expiration**. Otherwise updates stop when the token runs out.
+7. Select **Create connection**.
+
+Don't use a **personal access token**. It can see and change everything you can.
+
+**Make it read-only**
+
+On the connection's **Configuration** tab, keep **Read content** on and turn
+everything else off. For user information, choose **No user information**.
+
+**Choose what it can see**
+
+On the **Content access** tab, select **Edit access** and pick your home page.
+The pages under it are included.
+
+**Save the token**
+
+1. In your site folder, make a copy of `.env.example` named `.env`:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. On the **Configuration** tab in Notion, copy the **API token**.
+3. Open `.env` in a text editor and paste the token right after `NOTION_TOKEN=`, with no spaces or quotes.
+
+Treat the token like a password. Git ignores `.env`, so it stays on your computer.
+
+## 3. Download and preview
+
+See which pages Blockbake finds. This changes nothing:
+
+```bash
+npx blockbake pages
+```
+
+Download them. The first time, it lists every page and asks before going on:
+
+```bash
+npx blockbake pull
+```
+
+Preview the site on your computer:
+
+```bash
+npx blockbake dev
+```
+
+Open the address it shows. Press `Ctrl+C` in the terminal to stop.
+
+## 4. Put it online
+
+Sign in to Cloudflare. This opens your browser:
+
+```bash
+npx wrangler login
+```
+
+> [!WARNING]
+> The site is published under the `name` in `wrangler.jsonc`. If your Cloudflare
+> account already has a Worker with that name, it will be replaced. Change the
+> name first if you want to keep it.
+
+Publish:
+
+```bash
+npm run deploy
+```
+
+This downloads the latest content, builds the site, checks it and puts it online.
+It then shows your address, which ends in `workers.dev`. If Cloudflare asks you to
+pick a `workers.dev` name, choose any name you like.
+
+Search engines are told not to list the site yet.
+
+## 5. Add your domain (optional)
+
+These steps use `example.com`. Use your own domain instead.
+
+1. If the domain isn't on Cloudflare yet, [add it to your account](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/) and wait until it shows as **Active**.
+2. In Cloudflare, open **Workers & Pages** and select your site.
+3. Go to **Settings**, then **Domains & Routes**, then **Add**, then **Custom Domain**.
+4. Enter `example.com` and select **Add Custom Domain**. If Cloudflare says a DNS record already exists, remove the old record for that name first. Make sure nothing else still uses it.
+5. In `blockbake.config.mjs`, set the domain. If you want search engines to list the site, turn on indexing too:
+
+   ```js
+   domain: 'example.com',
+   ```
+   ```js
+   indexing: true,
+   ```
+
+6. Publish again:
+
+   ```bash
+   npm run deploy
+   ```
+
+## 6. Turn on HTTPS and redirect www (optional)
+
+We recommend both if you use your own domain. In Cloudflare, open **Domains** and
+select your domain. These settings belong to the domain, so you won't find them
+under **Workers & Pages**.
+
+### Send http:// visitors to https://
+
+1. Open **SSL/TLS**, then **Edge Certificates**.
+2. Turn on **Always Use HTTPS**.
+
+If the setting isn't there, open **SSL/TLS**, then **Overview**, and check that
+the encryption mode isn't **Off**.
+
+### Send www.example.com to example.com
+
+First, make `www` reach Cloudflare. Repeat steps 2 to 4 of
+[Add your domain](#5-add-your-domain-optional), and enter `www.example.com`.
+Skip this if `www` already opens your site.
+
+Then add the redirect:
+
+1. In your domain's menu, open **Rules**, then **Overview**.
+2. Select **Create rule**, then **Redirect Rule**.
+3. Fill it in like this:
+
+   | Field | Value |
+   |---|---|
+   | Rule name | `www to main address` |
+   | When incoming requests match | **Wildcard pattern** |
+   | Request URL | `http*://www.*` |
+   | Target URL | `https://${2}` |
+   | Status code | **301** |
+   | Preserve query string | On |
+
+4. Select **Deploy**.
+5. If you see **This rule may not apply to your traffic**, choose **Ignore and deploy rule anyway**. Cloudflare misreads the `http*` in the pattern. Don't create a new DNS record.
+
+To test it, open `http://www.example.com`. You should land on `https://example.com`.
+
+## 7. Turn on automatic updates
+
+GitHub can update the site every night, and whenever you press a button.
+
+**Create the repository**
+
+1. On GitHub, [create a new repository](https://github.com/new).
+2. Make it **Private**. It holds a copy of your content and its history.
+3. Leave the README, .gitignore and license options off, so it starts empty.
+
+**Get your Cloudflare details**
+
+1. Your account ID. This command shows it:
+
+   ```bash
+   npx wrangler whoami
+   ```
+
+2. An API token:
+   1. Open [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) in Cloudflare and select **Create Token**.
+   2. Give it a name, such as `Website updates`.
+   3. For permissions, pick the **Edit Cloudflare Workers** template.
+   4. Limit it to the account that holds your site.
+   5. Create it and copy the token. Cloudflare shows it only once.
+
+**Add three secrets**
+
+In your GitHub repository, open **Settings**, then **Secrets and variables**, then
+**Actions**. Select **New repository secret** for each of these:
+
+| Name | Value |
+|---|---|
+| `NOTION_TOKEN` | The token from your `.env` file, without `NOTION_TOKEN=` |
+| `CLOUDFLARE_API_TOKEN` | The API token you just made |
+| `CLOUDFLARE_ACCOUNT_ID` | Your account ID |
+
+**Push the site**
+
+Run these in your site folder. Use your own repository address in the fourth one:
+
+```bash
+git init -b main
+```
+```bash
+git add .
+```
+```bash
+git commit -m "Add my website"
+```
+```bash
+git remote add origin https://github.com/YOUR-NAME/YOUR-REPOSITORY.git
+```
+```bash
+git push -u origin main
+```
+
+The first update starts right away. Watch it on the repository's **Actions** tab.
+A green check means your site is up to date.
+
+## Everyday use
+
+**Edit a page.** Change it in Notion. It goes live overnight.
+
+**Publish now.** On GitHub, open **Actions**, then **Update website**, then select
+**Run workflow**.
+
+**Add a page.** New pages wait until you approve them. Copy the page's link in
+Notion, select **Run workflow**, and paste the link into the first box. You can
+also run `npx blockbake pull` on your computer, which asks about each new page.
+
+**Remove a page.** Delete it in Notion or move it out from under your home page.
+If many pages disappear at once, the update stops in case it was a mistake. If you
+meant it, select **Run workflow** and tick **Continue even if many pages were
+removed**.
+
+**Rename a page.** Its address stays the same, so old links keep working.
+
+**Change the settings or design.** Get the latest content first with `git pull`.
+Then edit, commit and push. The push updates the site.
+
+**Get a new version of Blockbake.** Run `npm install blockbake@latest`, then commit
+and push.
+
+The nightly update runs at about 08:23 UTC, and GitHub can start it late. To pick
+another time, change `cron` in `.github/workflows/blockbake.yml`.
+
+## Settings
+
+Everything is in `blockbake.config.mjs`. Only `siteName` and `home` are required.
+Wherever a page is needed, you can use its Notion link or its ID.
+
+| Setting | What it does |
+|---|---|
+| `siteName` | Name of the site |
+| `home` | Your home page in Notion |
+| `domain` | Your domain, such as `'example.com'` |
+| `language` | Language of the site, such as `'en'` |
+| `slugs` | Your own page addresses, such as `'/about': 'NOTION_LINK'` |
+| `exclude` | Pages that must never be published, with everything under them |
+| `include` | Pages outside the home page to publish too |
+| `newPages` | `'hold'` waits for your approval. `'publish'` puts new pages online right away, including unfinished drafts. |
+| `theme.accent` | Color of links and highlights |
+| `theme.font` | `'system'`, `'serif'` or `'mono'` |
+| `theme.css` | Your own CSS file, added after the default styles |
+| `theme.header`, `theme.footer` | HTML files shown at the top and bottom of every page |
+| `theme.favicon` | Image for the browser tab. The default is your home page's icon. |
+| `seo.indexing` | `true` lets search engines list the site. This needs a `domain`. |
+| `seo.description` | Description of the home page in search results |
+| `seo.pages` | Your own title or description for single pages |
+| `redirects` | Old addresses to new ones, such as `'/old': '/new'` |
+| `checks.maxPageDrop` | Stop if this share of pages disappears at once. `0.3` means 30%. |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npx blockbake init` | Sets up a new site. Never replaces your files. |
+| `npx blockbake pages` | Lists the pages that would be published |
+| `npx blockbake pull` | Downloads content from Notion |
+| `npx blockbake build` | Turns the content into a website in `dist/` |
+| `npx blockbake check` | Looks for problems before the site goes online |
+| `npx blockbake dev` | Previews the site on your computer |
+| `npm run deploy` | Runs pull, build and check, then publishes |
+
+Add `--help` to any `blockbake` command to see its options.
+
+## What works from Notion
+
+**Works:** text with formatting and colors, headings, bulleted and numbered lists,
+to-dos, toggles, quotes, callouts, dividers, images, simple tables, code,
+bookmarks, subpages, links between pages, synced blocks, page icons and page
+covers.
+
+**Works in a simpler form:** columns and tabs appear one below the other.
+
+**Not yet:** databases, video, audio, files, PDFs, embeds, equations, tables of
+contents and Notion's built-in icons. Emoji and uploaded icons work.
+
+Blockbake never drops anything quietly. It prints a warning with a link to each
+block it can't show.
+
+## Problems and fixes
+
+**Notion says the page can't be found.**
+The connection can't see it. Pick your home page on the connection's **Content
+access** tab, as in [Connect Notion](#2-connect-notion).
+
+**Windows says running scripts is disabled.**
+Use Command Prompt instead of PowerShell, or type `npm.cmd` and `npx.cmd` instead
+of `npm` and `npx`.
+
+**A page is missing from the site.**
+It may be waiting for approval. Run `npx blockbake pull`, or look for a warning in
+the latest run on GitHub's **Actions** tab.
+
+**The update failed on GitHub.**
+The site that is online hasn't changed. Open the failed run on the **Actions** tab.
+The message says what to fix.
+
+**The nightly update stopped.**
+In public repositories, GitHub turns off nightly runs after 60 days without
+activity. Blockbake adds a small commit after 45 quiet days to prevent this. If it
+still happens, open the workflow on the **Actions** tab and turn it back on.
+
+**Put an earlier version back online.**
+In Cloudflare, open **Workers & Pages**, select your site and open **Deployments**.
+You can roll back to an earlier version there.
+
+## Privacy
+
+- The site's repository holds a copy of your content and its history, even for pages you later remove. Keep it private.
+- Blockbake only reads from Notion. It never downloads comments or details about people.
+- Images are published as they are. Photos can contain hidden details, such as where they were taken, so remove those before adding them to Notion.
+- Blockbake collects no usage data.
+- Cloudflare can add its own Web Analytics script to sites on your domain. You can turn that off in your Cloudflare dashboard.
+
+## Working on Blockbake
+
+You need Node.js 22.19 or newer. There are no dependencies to install.
+
+```bash
+npm test
+```
+
+To see the sample site, which uses invented content and no Notion account:
+
+```bash
+node bin/blockbake.js dev --site examples/sample-site
+```
+
+To support another Notion block, add a file to `src/render/blocks` and list it in
+`index.js` there.
+
+## License
+
+[MIT](LICENSE)
