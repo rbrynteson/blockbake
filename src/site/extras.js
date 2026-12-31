@@ -36,6 +36,9 @@ ${indexing ? '' : '  X-Robots-Tag: noindex\n'}
 /assets/*
   Cache-Control: public, max-age=31556952, immutable
 
+/files/*
+  Cache-Control: public, max-age=31556952, immutable
+
 /media/*
   Cache-Control: public, max-age=31556952, immutable
   Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox

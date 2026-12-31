@@ -1,4 +1,4 @@
-import { png } from './images.js';
+import { pdf, png } from './images.js';
 import { block, childPage, dashed, h, hosted, image, li, mention, oli, p, page, table, text, textBlock } from './notion.js';
 
 const id = (n) => `5a3b1e5170000000000000000000000${n}`;
@@ -51,6 +51,7 @@ export function samplePages() {
                 h(2, 'Before your first day'),
                 textBlock('to_do', 'Read the rules', { checked: true }),
                 textBlock('to_do', 'Find your plot marker', { checked: false }),
+                block('file', { ...hosted('rules.pdf'), name: 'Garden Rules & Map (2027).pdf', caption: [text('Please read before the welcome day')] }),
                 textBlock('quote', 'The best time to plant a tomato is after the last frost.'),
             ],
             { emoji: '🥕' },
@@ -91,6 +92,7 @@ export function samplePages() {
 
 export function sampleFiles() {
     return {
+        'rules.pdf': pdf('Maple Street Garden: rules and map'),
         'garden.png': png(1200, 675, [46, 92, 55], [214, 196, 120]),
         'cover.png': png(1500, 400, [120, 60, 40], [240, 200, 150]),
     };

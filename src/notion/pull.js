@@ -6,7 +6,7 @@ import { UserError } from '../util/errors.js';
 import { discardDir, makeTempDir } from '../util/files.js';
 import { notionLink } from '../util/ids.js';
 import { Warnings } from '../util/warnings.js';
-import { ImageSaver } from './media.js';
+import { MediaSaver } from './media.js';
 import { Normalizer } from './normalize.js';
 import { walkPages } from './walk.js';
 
@@ -72,11 +72,12 @@ export async function pullSite({ siteDir, config, client, allowPageDrop = false,
     try {
         const warn = (message, page, blockId) =>
             warnings.add({ message, page: page.title, link: notionLink(page.id.replaceAll('-', ''), blockId?.replaceAll('-', '')) });
-        const images = new ImageSaver({ dir: path.join(temp, 'media'), client, warn });
+        const media = new MediaSaver({ dir: path.join(temp, 'media'), client, warn });
         const options = {
             isPublished: (id) => approved.has(id),
             isHidden: (id) => hidden.has(id),
-            saveImage: (file, source) => images.save(file, source),
+            saveImage: (file, source) => media.saveImage(file, source),
+            saveFile: (file, source) => media.saveFile(file, source),
             warn,
         };
         const results = await Promise.allSettled(

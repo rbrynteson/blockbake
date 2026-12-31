@@ -63,3 +63,25 @@ export function jpegHeader(width, height, orientation) {
     parts.push(size);
     return Buffer.concat(parts);
 }
+
+/** A valid one-page PDF. */
+export function pdf(line) {
+    const content = `BT /F1 20 Tf 60 700 Td (${line}) Tj ET`;
+    const objects = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ];
+    let out = '%PDF-1.4\n';
+    const offsets = objects.map((object, i) => {
+        const at = out.length;
+        out += `${i + 1} 0 obj\n${object}\nendobj\n`;
+        return at;
+    });
+    const start = out.length;
+    const rows = offsets.map((at) => `${String(at).padStart(10, '0')} 00000 n \n`).join('');
+    out += `xref\n0 6\n0000000000 65535 f \n${rows}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+    return Buffer.from(out, 'latin1');
+}

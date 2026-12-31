@@ -309,6 +309,10 @@ th {
     border-radius: 6px;
 }
 
+.file .bookmark {
+    margin: 0;
+}
+
 .bookmark small {
     color: var(--muted);
 }

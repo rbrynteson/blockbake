@@ -20,6 +20,7 @@ async function render(blocks, { image = { media: 'abc.png', width: 80, height: 6
         isPublished: (id) => id === HOME || id === OTHER,
         isHidden: (id) => id === PRIVATE,
         saveImage: async () => image,
+        saveFile: async () => ({ media: 'abc.pdf', name: 'Rules.pdf', bytes: 1_500_000 }),
         warn: (message) => warnings.add({ message }),
     });
     // The trip through JSON is what content/ does.
@@ -254,12 +255,21 @@ test('unsupported blocks are reported, with a link', async () => {
     assert.match(warnings[1], /"meeting_notes"/);
 });
 
+test('files show a name, type and size, and links elsewhere are kept', async () => {
+    const own = block('file', { type: 'file', file: { url: 'x' }, name: 'Rules.pdf', caption: [text('Read <me>')] });
+    const other = (url) => block('file', { type: 'external', external: { url }, name: 'Map', caption: [] });
+    const { html, warnings, renderer } = await render([own, other('https://example.org/map.zip'), other('javascript:alert(1)')]);
+    assert.equal(html, '<figure class="file"><p class="bookmark"><a href="/files/abc/Rules.pdf"><span>Rules.pdf</span><small>PDF, 1.4 MB</small></a></p><figcaption>Read &lt;me&gt;</figcaption></figure><p class="bookmark"><a href="https://example.org/map.zip"><span>Map</span></a></p>');
+    assert.deepEqual([...renderer.filesUsed], [['files/abc/Rules.pdf', 'abc.pdf']]);
+    assert.equal(warnings.length, 1);
+});
+
 test('trashed blocks are left out', async () => {
     assert.equal((await render([{ ...p('gone'), in_trash: true }, p('here')])).html, '<p>here</p>');
 });
 
 test('every supported block type has a renderer', async () => {
-    const brief = 'paragraph heading_1 heading_2 heading_3 heading_4 bulleted_list_item numbered_list_item to_do toggle quote callout divider image table code bookmark child_page';
+    const brief = 'paragraph heading_1 heading_2 heading_3 heading_4 bulleted_list_item numbered_list_item to_do toggle quote callout divider image table code bookmark child_page file pdf';
     for (const type of brief.split(' ')) assert.ok(blockTypes.has(type), type);
 });
 

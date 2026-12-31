@@ -18,6 +18,7 @@ const TYPES = {
     '.webp': 'image/webp',
     '.avif': 'image/avif',
     '.ico': 'image/x-icon',
+    '.pdf': 'application/pdf',
 };
 
 /**

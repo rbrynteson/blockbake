@@ -6,6 +6,7 @@ import { parseLink } from '../util/links.js';
  * @property {(id: string) => boolean} isPublished
  * @property {(id: string) => boolean} isHidden Excluded, or waiting for approval.
  * @property {(file: any, source: { kind: 'block' | 'icon' | 'cover', id: string, page: any }) => Promise<any>} saveImage
+ * @property {(file: any, source: { kind: 'block', id: string, page: any }) => Promise<any>} saveFile
  * @property {(message: string, page: any, blockId?: string) => void} warn
  */
 
@@ -79,6 +80,14 @@ export class Normalizer {
      */
     image(data, block) {
         return this.options.saveImage(data, { kind: 'block', id: block.id, page: this.page });
+    }
+
+    /**
+     * @param {any} data
+     * @param {any} block
+     */
+    file(data, block) {
+        return this.options.saveFile(data, { kind: 'block', id: block.id, page: this.page });
     }
 
     /**

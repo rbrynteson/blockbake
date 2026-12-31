@@ -61,6 +61,7 @@ export async function buildSite(siteDir, config) {
 
         const home = /** @type {import('../render/renderer.js').SavedPage} */ (site.pages.get(config.home));
         const media = new Set();
+        const downloads = new Map();
         const favicon = await writeFavicon(config, home, write, media);
         const shell = {
             config,
@@ -84,6 +85,7 @@ export async function buildSite(siteDir, config) {
                 body: renderBody(page, renderer),
             });
             for (const name of renderer.mediaUsed) media.add(name);
+            for (const [file, name] of renderer.filesUsed) downloads.set(file, name);
             await write(fileForPath(urlPath), html);
             const bytes = gzipSync(html).length;
             if (bytes > largest.bytes) largest = { path: urlPath, bytes };
@@ -91,11 +93,13 @@ export async function buildSite(siteDir, config) {
         const missing = '<h1>Page not found</h1>\n<p>This page does not exist or has moved. <a href="/">Go to the home page</a>.</p>';
         await write('404.html', renderDocument(shell, { title: 'Page not found', noindex: true, body: missing }));
 
-        await mkdir(path.join(out, 'media'), { recursive: true });
-        for (const name of media) {
-            await copyFile(path.join(siteDir, CONTENT_DIR, 'media', name), path.join(out, 'media', name)).catch((error) => {
+        for (const name of media) downloads.set(`media/${name}`, name);
+        for (const [file, name] of downloads) {
+            const target = path.join(out, file);
+            await mkdir(path.dirname(target), { recursive: true });
+            await copyFile(path.join(siteDir, CONTENT_DIR, 'media', name), target).catch((error) => {
                 if (error.code !== 'ENOENT') throw error;
-                throw new UserError(`The image ${name} is missing from content/media.`, 'Run "npx blockbake pull" to download it again.');
+                throw new UserError(`The file ${name} is missing from content/media.`, 'Run "npx blockbake pull" to download it again.');
             });
         }
 

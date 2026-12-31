@@ -5,6 +5,7 @@ import childPage from './child_page.js';
 import code from './code.js';
 import containers from './containers.js';
 import divider from './divider.js';
+import file from './file.js';
 import headings from './headings.js';
 import image from './image.js';
 import linkToPage from './link_to_page.js';
@@ -40,6 +41,7 @@ const all = [
     code,
     containers,
     divider,
+    file,
     headings,
     image,
     linkToPage,

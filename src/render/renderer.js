@@ -43,6 +43,8 @@ export class Renderer {
         this.imageCount = 0;
         /** @type {Set<string>} Media files this page needs. */
         this.mediaUsed = new Set();
+        /** @type {Map<string, string>} Path in dist/ to media file, for downloads. */
+        this.filesUsed = new Map();
     }
 
     /**
@@ -91,6 +93,17 @@ export class Renderer {
     media(name) {
         this.mediaUsed.add(name);
         return `/media/${name}`;
+    }
+
+    /**
+     * Address for a download. It ends in the file's own name, so that is what readers save it as.
+     * @param {string} media
+     * @param {string} name
+     */
+    file(media, name) {
+        const path = `files/${media.split('.')[0]}/${safeFileName(name)}`;
+        this.filesUsed.set(path, media);
+        return encodeURI(`/${path}`);
     }
 
     /**
@@ -161,6 +174,23 @@ export class Renderer {
         }
         return html;
     }
+}
+
+/**
+ * A name that works in web addresses and on every computer.
+ * @param {string} name
+ */
+function safeFileName(name) {
+    const extension = name.match(/\.[a-z0-9]{1,10}$/i)?.[0] ?? '';
+    const base = name
+        .slice(0, name.length - extension.length)
+        .normalize('NFC')
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
+        .replace(/^-+|-+$/g, '');
+    const short = [...base].slice(0, 60).join('') || 'file';
+    // Windows does not allow these names.
+    const reserved = /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(short);
+    return `${reserved ? 'file-' : ''}${short}${extension.toLowerCase()}`;
 }
 
 /** @type {WeakMap<RenderSite, Map<string, Map<string, string>>>} */

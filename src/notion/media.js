@@ -10,12 +10,14 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const HEAVY_BYTES = 500 * 1024;
 const MAX_AT_ONCE = 4;
 const ATTEMPTS = 3;
+/** Files a browser would run as part of the site. */
+const ACTIVE = /^(x?html?|shtml|mht|mhtml|svgz?|xml|xslt?|m?js)$/;
 
-/** Downloads images during a pull and names them by content, so duplicates are stored once. */
-export class ImageSaver {
+/** Downloads images and files during a pull and names them by content, so duplicates are stored once. */
+export class MediaSaver {
     /**
      * @param {object} options
-     * @param {string} options.dir Folder for the images.
+     * @param {string} options.dir Folder for the downloads.
      * @param {import('./client.js').NotionClient} options.client Gets a fresh link when one expires.
      * @param {(message: string, page: any, blockId?: string) => void} options.warn
      */
@@ -33,11 +35,28 @@ export class ImageSaver {
      * @param {{ kind: 'block' | 'icon' | 'cover', id: string, page: any }} source
      * @returns {Promise<{ media: string, width?: number, height?: number } | { url: string } | { problem: string }>}
      */
-    async save(file, source) {
+    saveImage(file, source) {
+        return this.inTurn(() => this.imageNow(file, source));
+    }
+
+    /**
+     * @param {any} file Notion file object, stored by Notion.
+     * @param {{ kind: 'block', id: string, page: any }} source
+     * @returns {Promise<{ media: string, name: string, bytes: number } | { problem: string }>}
+     */
+    saveFile(file, source) {
+        return this.inTurn(() => this.fileNow(file, source));
+    }
+
+    /**
+     * @template T
+     * @param {() => Promise<T>} work
+     */
+    async inTurn(work) {
         while (this.active >= MAX_AT_ONCE) await new Promise((resolve) => this.waiting.push(() => resolve(undefined)));
         this.active++;
         try {
-            return await this.saveNow(file, source);
+            return await work();
         } finally {
             this.active--;
             this.waiting.shift()?.();
@@ -48,7 +67,7 @@ export class ImageSaver {
      * @param {any} file
      * @param {{ kind: 'block' | 'icon' | 'cover', id: string, page: any }} source
      */
-    async saveNow(file, source) {
+    async imageNow(file, source) {
         const { page } = source;
         const blockId = source.kind === 'block' ? source.id : undefined;
         const external = file.type === 'external';
@@ -76,10 +95,43 @@ export class ImageSaver {
         if (data.length > HEAVY_BYTES) {
             this.warn(`${fileName(url)} is ${(data.length / 1024 / 1024).toFixed(1)} MB, which is slow on phones. Try to keep images under 0.5 MB.`, page, blockId);
         }
-        const name = `${createHash('sha256').update(data).digest('hex').slice(0, 20)}.${info.extension}`;
+        return { media: await this.store(data, info.extension), width: info.width, height: info.height };
+    }
+
+    /**
+     * @param {any} file
+     * @param {{ kind: 'block', id: string, page: any }} source
+     */
+    async fileNow(file, source) {
+        const url = file.file?.url;
+        if (!url || !/^https?:/i.test(url)) return { problem: 'This file has no web address, so it was left out.' };
+        const name = file.name || fileName(url, 'File');
+        const extension = name.match(/\.([a-z0-9]{1,10})$/i)?.[1].toLowerCase() ?? '';
+        if (ACTIVE.test(extension)) {
+            return { problem: `${name} is a type of file that could run code on your site, so it was left out. Put it in a ZIP file instead.` };
+        }
+        try {
+            const data = await this.download(url, () => this.freshUrl(source));
+            return { media: await this.store(data, extension), name, bytes: data.length };
+        } catch (error) {
+            const known = error instanceof UserError;
+            throw new UserError(
+                known ? `${name} on "${source.page.title}": ${error.message}` : `Could not download ${name} on "${source.page.title}" (${error.message}).`,
+                known ? error.hint : 'Try again in a few minutes.',
+            );
+        }
+    }
+
+    /**
+     * @param {Buffer} data
+     * @param {string} extension
+     */
+    async store(data, extension) {
+        const hash = createHash('sha256').update(data).digest('hex').slice(0, 20);
+        const name = extension ? `${hash}.${extension}` : hash;
         await mkdir(this.dir, { recursive: true });
         await writeFile(path.join(this.dir, name), data);
-        return { media: name, width: info.width, height: info.height };
+        return name;
     }
 
     /**
@@ -141,11 +193,14 @@ async function readLimited(response) {
     return Buffer.concat(chunks);
 }
 
-/** @param {string} url */
-function fileName(url) {
+/**
+ * @param {string} url
+ * @param {string} [fallback]
+ */
+function fileName(url, fallback = 'An image') {
     try {
-        return decodeURIComponent(new URL(url).pathname.split('/').pop() || 'An image');
+        return decodeURIComponent(new URL(url).pathname.split('/').pop() || fallback);
     } catch {
-        return 'An image';
+        return fallback;
     }
 }

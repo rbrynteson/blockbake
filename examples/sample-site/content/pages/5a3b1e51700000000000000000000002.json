@@ -161,7 +161,19 @@
       "type": "to_do"
     },
     {
+      "bytes": 609,
+      "caption": [
+        {
+          "text": "Please read before the welcome day"
+        }
+      ],
       "id": "0000000000000000000000b10c000019",
+      "media": "cc26f9f8e86741c2d754.pdf",
+      "name": "Garden Rules & Map (2027).pdf",
+      "type": "file"
+    },
+    {
+      "id": "0000000000000000000000b10c00001a",
       "text": [
         {
           "text": "The best time to plant a tomato is after the last frost."

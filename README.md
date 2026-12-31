@@ -361,10 +361,11 @@ to-dos, toggles, quotes, callouts, dividers, images, simple tables, code,
 bookmarks, subpages, links between pages, synced blocks, page icons and page
 covers.
 
-**Works in a simpler form:** columns and tabs appear one below the other.
+**Works in a simpler form:** columns and tabs appear one below the other. Files and
+PDFs appear as links that visitors can open or download.
 
-**Not yet:** databases, video, audio, files, PDFs, embeds, equations, tables of
-contents and Notion's built-in icons. Emoji and uploaded icons work.
+**Not yet:** databases, video, audio, embeds, equations, tables of contents and
+Notion's built-in icons. Emoji and uploaded icons work.
 
 Blockbake never drops anything quietly. It prints a warning with a link to each
 block it can't show.
@@ -400,7 +401,7 @@ You can roll back to an earlier version there.
 
 - The site's repository holds a copy of your content and its history, even for pages you later remove. Keep it private.
 - Blockbake only reads from Notion. It never downloads comments or details about people.
-- Images are published as they are. Photos can contain hidden details, such as where they were taken, so remove those before adding them to Notion.
+- Images and files are published as they are. Files can contain hidden details too, such as the author's name. Photos can contain hidden details, such as where they were taken, so remove those before adding them to Notion.
 - Blockbake collects no usage data.
 - Cloudflare can add its own Web Analytics script to sites on your domain. You can turn that off in your Cloudflare dashboard.
 

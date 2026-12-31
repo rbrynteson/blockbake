@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readdir, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
-import { png } from './fixtures/images.js';
+import { pdf, png } from './fixtures/images.js';
 import { makeSite } from './fixtures/helpers.js';
-import { childPage, dashed, image, p, page } from './fixtures/notion.js';
+import { block, childPage, dashed, hosted, image, p, page } from './fixtures/notion.js';
 import { IDS, samplePages } from './fixtures/sample-site.js';
 
 const everything = async (site) => ({ content: await site.snapshot('content'), lock: await site.read('blockbake.lock.json').catch(() => null) });
@@ -18,7 +18,7 @@ test('two pulls with no edits give identical files', async (t) => {
     const site = await makeSite(t);
     assert.equal((await site.run('pull', '--yes')).code, 0);
     const first = await everything(site);
-    assert.equal(Object.keys(first.content).filter((name) => name.startsWith('media/')).length, 2);
+    assert.equal(Object.keys(first.content).filter((name) => name.startsWith('media/')).length, 3);
     assert.equal((await site.run('pull')).code, 0);
     assert.deepEqual(await everything(site), first);
     const text = Object.entries(first.content).filter(([name]) => name.endsWith('.json')).map(([, data]) => Buffer.from(data, 'base64').toString()).join('');
@@ -173,6 +173,43 @@ test('problem images: too large, wrong type, expired link', async (t) => {
 
     site.notion.files = { 'ok.png': png(3, 3) };
     site.notion.pages = small([image('ok.png', 'OK')]);
+    site.notion.fail = (url, count) => url.startsWith('/files/') && count === 1 && 403;
+    assert.equal((await site.run('pull')).code, 0);
+    assert.equal(Object.keys(await site.snapshot('content/media')).length, 1);
+});
+
+const attachment = (file, name, type = 'file') => block(type, { ...hosted(file), name, caption: [] });
+
+test('files keep a readable name, and never a temporary link', async (t) => {
+    const site = await makeSite(t, {
+        pages: small([attachment('a.pdf', '2025 Fall: Général #1.PDF'), attachment('a.pdf', 'con.pdf', 'pdf'), attachment('b', 'no extension')]),
+        files: { 'a.pdf': pdf('Minutes'), b: Buffer.from('plain') },
+    });
+    assert.equal((await site.run('pull', '--yes')).code, 0);
+    assert.equal(Object.keys(await site.snapshot('content/media')).length, 2);
+    assert.equal((await site.run('build')).code, 0);
+    assert.equal((await site.run('check')).code, 0);
+    const files = Object.entries(await site.snapshot('dist')).filter(([name]) => name.startsWith('files/'));
+    assert.deepEqual(files.map(([name]) => name.split('/')[2]).sort(), ['2025-Fall-Général-1.pdf', 'file-con.pdf', 'no-extension']);
+    assert.equal(files.find(([name]) => name.endsWith('con.pdf'))?.[1], pdf('Minutes').toString('base64'));
+    const html = await site.read('dist/index.html');
+    assert.match(html, /<a href="\/files\/[0-9a-f]{20}\/2025-Fall-G%C3%A9n%C3%A9ral-1\.pdf"><span>2025 Fall: Général #1\.PDF<\/span><small>PDF, 1 KB<\/small>/);
+    assert.doesNotMatch(html, /X-Amz/);
+});
+
+test('problem files: too large, missing, able to run code, expired link', async (t) => {
+    const site = await makeSite(t, { pages: small([attachment('big.zip', 'Big.zip')]), files: { 'big.zip': Buffer.alloc(26 * 1024 * 1024) } });
+    assert.match((await site.run('pull', '--yes')).error, /Big\.zip on "Home": The file is larger than 25 MB/);
+    site.notion.pages = small([attachment('gone.pdf', 'Gone.pdf')]);
+    assert.match((await site.run('pull', '--yes')).error, /Could not download Gone\.pdf on "Home"/);
+    assert.deepEqual(await site.snapshot('content'), {});
+
+    site.notion.pages = small([attachment('x.html', 'Page.HTML'), p('x')]);
+    assert.equal((await site.run('pull', '--yes')).code, 0);
+    assert.match((await site.run('build')).out, /Page\.HTML is a type of file that could run code/);
+
+    site.notion.files = { 'ok.pdf': pdf('OK') };
+    site.notion.pages = small([attachment('ok.pdf', 'OK.pdf')]);
     site.notion.fail = (url, count) => url.startsWith('/files/') && count === 1 && 403;
     assert.equal((await site.run('pull')).code, 0);
     assert.equal(Object.keys(await site.snapshot('content/media')).length, 1);
