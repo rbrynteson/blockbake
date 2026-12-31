@@ -258,7 +258,7 @@ test('trashed blocks are left out', async () => {
     assert.equal((await render([{ ...p('gone'), in_trash: true }, p('here')])).html, '<p>here</p>');
 });
 
-test('every block type from phase 1 has a renderer', async () => {
+test('every supported block type has a renderer', async () => {
     const brief = 'paragraph heading_1 heading_2 heading_3 heading_4 bulleted_list_item numbered_list_item to_do toggle quote callout divider image table code bookmark child_page';
     for (const type of brief.split(' ')) assert.ok(blockTypes.has(type), type);
 });
