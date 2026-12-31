@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { validateConfig } from '../src/config/validate.js';
+import { parseNotionId } from '../src/util/ids.js';
+
+const A = 'a'.repeat(32);
+const B = 'b'.repeat(32);
+const base = { siteName: 'Test', domain: 'example.com', home: A };
+const check = (changes) => validateConfig({ ...base, ...changes }, import.meta.dirname);
+const fails = (changes, pattern) => assert.throws(() => check(changes), (error) => {
+    assert.match(error.message, pattern);
+    return true;
+});
+
+test('fills in defaults', () => {
+    const config = check({});
+    assert.equal(config.language, 'en');
+    assert.equal(config.newPages, 'hold');
+    assert.equal(config.seo.indexing, true);
+    assert.equal(config.checks.maxPageDrop, 0.3);
+});
+
+test('accepts Notion links wherever an ID is expected', () => {
+    const link = `https://app.notion.com/p/My-Page-${B}?v=1#x`;
+    assert.deepEqual(check({ slugs: { '/about': link }, seo: { pages: { [link]: { title: 'T' } } } }).slugs, { '/about': B });
+    assert.equal(parseNotionId('BBBBBBBB-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), B);
+    assert.equal(parseNotionId('https://example.com/about'), null);
+});
+
+test('names the field that needs fixing', () => {
+    fails({ home: 'YOUR_HOME_PAGE_ID' }, /home: is missing/);
+    fails({ home: 'nope' }, /home: "nope" is not a Notion link/);
+    fails({ siteName: undefined }, /siteName: is missing/);
+    fails({ sitename: 'x' }, /sitename: is not a setting.*siteName/);
+    fails({ domain: 'https://example.com' }, /domain: .*without https/);
+    fails({ domain: '' }, /domain: is missing/);
+    fails({ language: 'not a language' }, /language/);
+    fails({ newPages: 'maybe' }, /newPages/);
+    fails({ theme: { accent: 'red;}' } }, /theme\.accent/);
+    fails({ theme: { css: './missing.css' } }, /theme\.css: there is no file/);
+    fails({ seo: { indexing: 'false' } }, /seo\.indexing/);
+    fails({ seo: 'yes' }, /seo: should be a group/);
+    fails({ checks: { maxPageDrop: 30 } }, /checks\.maxPageDrop/);
+    fails({ exclude: B }, /exclude: should be a list/);
+});
+
+test('finds conflicting page settings', () => {
+    fails({ exclude: [A] }, /exclude: contains the home page/);
+    fails({ exclude: [B], include: [B] }, /also in include/);
+    fails({ exclude: [B], slugs: { '/b': B } }, /exclude: contains the page used by slugs/);
+    fails({ slugs: { '/a': B, '/b': B } }, /same page/);
+    fails({ slugs: { '/About': B, '/about': 'c'.repeat(32) } }, /listed twice/);
+});
+
+test('refuses addresses that would break on Windows or clash with built files', () => {
+    for (const slug of ['about', '/', '/con', '/a/nul', '/media', '/index', '/a b', '/../x', '/a//b', '/_headers']) {
+        fails({ slugs: { [slug]: B } }, /slugs/);
+    }
+});
+
+test('refuses redirects that could add extra rules', () => {
+    for (const [from, to] of [['old', '/new'], ['/old', 'new'], ['/a\n/b', '/c'], ['/*', '/x'], ['/old', '//evil.example'], ['/a', '/a']]) {
+        fails({ redirects: { [from]: to } }, /redirects/);
+    }
+});
+
+test('reports every problem at once', () => {
+    fails({ siteName: '', home: '', newPages: 1 }, /3 fixes/);
+});

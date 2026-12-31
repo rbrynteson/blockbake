@@ -1,0 +1,31 @@
+{
+  "name": "blockbake",
+  "version": "0.1.0",
+  "description": "Fast static websites from your Notion pages.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "blockbake": "bin/blockbake.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "templates",
+    "theme"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "keywords": [
+    "static-site-generator",
+    "website",
+    "cli",
+    "cloudflare"
+  ]
+}
