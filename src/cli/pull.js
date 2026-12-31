@@ -38,8 +38,14 @@ export default async function pull(context) {
     print(`Downloaded ${result.pages.length} page${result.pages.length === 1 ? '' : 's'}.`);
     if (result.held.length) {
         print(`\nNot published, waiting for approval:`);
-        for (const page of result.held) print(`  ${page.title}\n    ${notionLink(page.id)}`);
-        print('To publish one, run "npx blockbake pull" in a terminal, or add it to slugs in the config.');
+        if (context.env.GITHUB_ACTIONS) {
+            // Anyone can read the logs of a public repository, so leave out the titles.
+            for (const page of result.held) print(`::warning title=New page waiting for approval::${notionLink(page.id)}`);
+            print('To publish one, choose "Run workflow" and paste its link into the box for new pages.');
+        } else {
+            for (const page of result.held) print(`  ${page.title}\n    ${notionLink(page.id)}`);
+            print('To publish one, run "npx blockbake pull" in a terminal, or add it to slugs in the config.');
+        }
         print('To hide one for good, add it to exclude.\n');
     }
     result.warnings.print(print);
@@ -51,13 +57,19 @@ export default async function pull(context) {
  * @param {import('./main.js').CommandContext} context
  * @returns {Promise<string[]>}
  */
-async function approve({ first, pages, waiting }, chosen, { options: flags, print, stdin, stdout }) {
+async function approve({ first, pages, waiting }, chosen, { options: flags, print, env, stdin, stdout }) {
     if (flags.yes) return waiting.map((page) => page.id);
     const missing = chosen.find((id) => !pages.some((page) => page.id === id));
     if (missing) throw new UserError(`The page ${missing} from --approve is not under your home page.`, 'Check the link, or add the page to include in the config.');
 
     if (!stdin.isTTY) {
         if (!first || chosen.length) return chosen;
+        if (env.GITHUB_ACTIONS) {
+            throw new UserError(
+                'Nobody has chosen which pages to publish yet.',
+                'Run "npx blockbake pull" on your computer first, then commit content/ and blockbake.lock.json.',
+            );
+        }
         throw new UserError(
             `This would publish these pages for the first time:\n${tree(pages)}`,
             'Check the list, then run "npx blockbake pull --yes" to publish them all.',

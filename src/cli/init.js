@@ -62,6 +62,7 @@ export default async function init({ siteDir, options: flags, print, stdin, stdo
     await create(siteDir, CONFIG_FILE, config, print);
     await create(siteDir, '.env.example', await template('env.example'), print);
     await create(siteDir, 'wrangler.jsonc', wranglerConfig(worker), print);
+    await create(siteDir, '.github/workflows/blockbake.yml', await template('workflow.yml'), print);
     await mergePackage(packageFile, packageText, manifest, print);
 
     print(`
@@ -80,6 +81,8 @@ Next steps:
   3. Copy .env.example to .env. Paste the "API token" from the "Configuration"
      tab after NOTION_TOKEN=
   4. Run "npm install", then "npx blockbake pull", then "npx blockbake dev".
+  5. To put it online, add a domain and turn on nightly updates, follow the guide:
+     https://github.com/rbrynteson/blockbake#readme
 
 The site will be published to Cloudflare as "${worker}". If your account already
 has a Worker with that name, change it in wrangler.jsonc, or it will be replaced.`);
@@ -117,8 +120,10 @@ function quote(text) {
  * @param {(line: string) => void} print
  */
 async function create(siteDir, name, text, print) {
+    const file = path.join(siteDir, name);
+    await mkdir(path.dirname(file), { recursive: true });
     try {
-        await writeFile(path.join(siteDir, name), text, { flag: 'wx' });
+        await writeFile(file, text, { flag: 'wx' });
         print(`Created ${name}`);
     } catch (error) {
         if (error.code !== 'EEXIST') throw error;

@@ -1,0 +1,110 @@
+# Keeps the website up to date with Notion.
+# Setup guide: https://github.com/rbrynteson/blockbake#7-turn-on-automatic-updates
+name: Update website
+
+on:
+  # The "Run workflow" button on the Actions tab.
+  workflow_dispatch:
+    inputs:
+      approve:
+        description: Links to new Notion pages to publish (optional, separated by spaces)
+        type: string
+      allow_page_drop:
+        description: Continue even if many pages were removed
+        type: boolean
+        default: false
+  # Every night. The time is in UTC, and GitHub may start it late.
+  schedule:
+    - cron: '23 8 * * *'
+  # When you change the config or the design.
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: write
+
+# Never run two updates at the same time.
+concurrency:
+  group: blockbake
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check that the secrets are set
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=0
+          for name in NOTION_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is missing. Add it under Settings, Secrets and variables, Actions."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install
+        run: npm ci
+
+      - name: Download content from Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          APPROVE: ${{ inputs.approve }}
+          ALLOW_PAGE_DROP: ${{ inputs.allow_page_drop }}
+        run: |
+          options=()
+          read -ra links <<< "$APPROVE"
+          for link in "${links[@]}"; do options+=(--approve "$link"); done
+          if [ "$ALLOW_PAGE_DROP" = "true" ]; then options+=(--allow-page-drop); fi
+          npx blockbake pull "${options[@]}"
+
+      - name: Build
+        run: npx blockbake build
+
+      # A problem in any step up to here leaves the live site as it was.
+      - name: Check
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: npx blockbake check
+
+      - name: Publish to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      - name: Save the downloaded content
+        env:
+          OWNER: ${{ github.repository_owner }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          git config user.name "$OWNER"
+          git config user.email "$OWNER_ID+$OWNER@users.noreply.github.com"
+          git add content blockbake.lock.json
+          age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          if ! git diff --cached --quiet; then
+            git commit -m "Update content from Notion"
+          elif [ "$age" -gt 45 ]; then
+            # GitHub turns off nightly runs in public repositories after 60 quiet days.
+            git commit --allow-empty -m "Keep nightly updates on"
+          else
+            echo "Nothing changed in Notion."
+            exit 0
+          fi
+          git pull --rebase
+          git push

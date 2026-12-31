@@ -45,13 +45,14 @@ test('init creates a working setup in an empty folder', async (t) => {
     const site = await folder(t);
     assert.equal(await site.init('--site', 'My New Site', '--name', "Sam's \\ Club", '--home', `https://app.notion.com/p/Home-${ID}`), 0);
     const dir = path.join(site.dir, 'My New Site');
-    assert.deepEqual((await readdir(dir)).sort(), ['.env.example', '.gitignore', 'blockbake.config.mjs', 'package.json', 'wrangler.jsonc']);
+    assert.deepEqual((await readdir(dir)).sort(), ['.env.example', '.github', '.gitignore', 'blockbake.config.mjs', 'package.json', 'wrangler.jsonc']);
     const config = await loadConfig(dir);
     assert.equal(config.siteName, "Sam's \\ Club");
     assert.equal(config.home, ID);
     assert.equal(config.seo.indexing, false);
     assert.match(await readFile(path.join(dir, 'wrangler.jsonc'), 'utf8'), /"name": "my-new-site"/);
     assert.match(await readFile(path.join(dir, '.gitignore'), 'utf8'), /^\.env$/m);
+    assert.match(await readFile(path.join(dir, '.github', 'workflows', 'blockbake.yml'), 'utf8'), /cron:[\s\S]*wrangler deploy/);
     assert.match(site.out.join('\n'), /will be public, including drafts[\s\S]*it will be replaced/);
 });
 
@@ -71,7 +72,7 @@ test('init adds to existing files without changing what is there', async (t) => 
     // The config loads even when npm marked the project as CommonJS.
     await assert.rejects(loadConfig(site.dir), /home: is missing/);
 
-    const names = await readdir(site.dir);
+    const names = (await readdir(site.dir)).filter((name) => name !== '.github');
     const before = await Promise.all(names.map(site.read));
     await site.init('--name', 'Other');
     assert.deepEqual(await Promise.all(names.map(site.read)), before);
@@ -117,6 +118,28 @@ test('pull asks before publishing, and once for each new page', async (t) => {
     assert.match(held.out, /waiting for approval/);
     assert.equal((await pull(['y', 'y'])).code, 0);
     assert.ok(JSON.parse(await site.read('blockbake.lock.json')).pages[IDS.draftChild]);
+});
+
+test('draft titles stay out of GitHub logs', async (t) => {
+    const site = await makeSite(t);
+    const pull = async (...args) => {
+        const out = [];
+        const print = (line = '') => out.push(line);
+        const code = await run(['pull', ...args], {
+            cwd: site.dir, stdin: Object.assign(Readable.from([]), { isTTY: false }), notionUrl: site.notion.url,
+            env: { NOTION_TOKEN: site.notion.token, GITHUB_ACTIONS: 'true' }, print, printError: print,
+        });
+        return { code, out: out.join('\n') };
+    };
+    const first = await pull();
+    assert.equal(first.code, 1);
+    assert.match(first.out, /on your computer first/);
+    assert.doesNotMatch(first.out, /Secret/);
+
+    const later = await pull('--approve', IDS.home);
+    assert.equal(later.code, 0);
+    assert.match(later.out, new RegExp(`::warning [^\n]*${IDS.draft}`));
+    assert.doesNotMatch(later.out, /Secret/);
 });
 
 test('the token comes from .env, and a missing one is explained', async (t) => {

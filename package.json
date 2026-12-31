@@ -1,9 +1,15 @@
 {
   "name": "blockbake",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fast static websites from your Notion pages.",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://github.com/rbrynteson/blockbake#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rbrynteson/blockbake.git"
+  },
+  "bugs": "https://github.com/rbrynteson/blockbake/issues",
   "bin": {
     "blockbake": "bin/blockbake.js"
   },
