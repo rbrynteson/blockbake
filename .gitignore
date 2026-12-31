@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.blockbake/
+.wrangler/
+.env
+*.tgz
