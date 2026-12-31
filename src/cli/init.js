@@ -69,9 +69,16 @@ Every page under your Notion home page will be public, including drafts.
 Move private pages somewhere else, or list them under exclude in ${CONFIG_FILE}.
 
 Next steps:
-  1. In Notion, create an internal connection with read-only access to content.
-  2. On your home page in Notion, open the ••• menu, then Connections, and add it.
-  3. Copy .env.example to .env and paste the connection's token into it.
+  1. Create a Notion token that can only read:
+     - Open https://app.notion.com/developers/connections as a workspace owner.
+     - Check that the sidebar shows the workspace that holds your pages.
+     - On the "Developer connections" tab, select "New connection" and name it.
+     - Under "Authentication method", choose "API token". Then "Create connection".
+     - On its "Configuration" tab, keep "Read content" and turn the rest off.
+  2. On its "Content access" tab, select "Edit access" and pick your home page.
+     Pages under it are included.
+  3. Copy .env.example to .env. Paste the "API token" from the "Configuration"
+     tab after NOTION_TOKEN=
   4. Run "npm install", then "npx blockbake pull", then "npx blockbake dev".
 
 The site will be published to Cloudflare as "${worker}". If your account already
