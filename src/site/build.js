@@ -1,0 +1,176 @@
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { readLock, writeLock } from '../content/lock.js';
+import { assignSlugs } from '../content/slugs.js';
+import { CONTENT_DIR, readContent, withoutExcluded } from '../content/store.js';
+import { attributes, escapeHtml } from '../render/html.js';
+import { Renderer } from '../render/renderer.js';
+import { UserError } from '../util/errors.js';
+import { discardDir, makeTempDir, readText, replaceDir } from '../util/files.js';
+import { Warnings } from '../util/warnings.js';
+import { emojiFavicon, headers, redirects, robots, sitemap } from './extras.js';
+import { renderDocument } from './shell.js';
+import { buildStylesheet } from './theme.js';
+
+export const OUTPUT_DIR = 'dist';
+
+/**
+ * @param {string} urlPath Such as "/" or "/about".
+ */
+export function fileForPath(urlPath) {
+    return urlPath === '/' ? 'index.html' : `${urlPath.slice(1)}.html`;
+}
+
+/**
+ * Turns content/ into dist/. Never contacts Notion.
+ * @param {string} siteDir
+ * @param {import('../config/validate.js').LoadedConfig} config
+ */
+export async function buildSite(siteDir, config) {
+    const pages = withoutExcluded(await readContent(siteDir), config.exclude);
+    if (!pages.some((page) => page.id === config.home)) {
+        throw new UserError(
+            pages.length ? 'The downloaded content does not include the home page in the config.' : 'There is no content to build yet.',
+            'Run "npx blockbake pull" first.',
+        );
+    }
+    const { paths, lock } = assignSlugs(pages, config, await readLock(siteDir));
+    const warnings = new Warnings();
+    /** @type {import('../render/renderer.js').RenderSite} */
+    const site = {
+        language: config.language,
+        domain: config.domain,
+        pages: new Map(pages.map((page) => [page.id, page])),
+        paths,
+        excluded: new Set(config.exclude),
+        warnings,
+    };
+
+    const out = await makeTempDir(siteDir, OUTPUT_DIR);
+    try {
+        const write = async (name, data) => {
+            const file = path.join(out, name);
+            await mkdir(path.dirname(file), { recursive: true });
+            await writeFile(file, data);
+        };
+        const css = await buildStylesheet(config.theme);
+        const stylesheet = `/assets/style.${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css`;
+        await write(stylesheet, css);
+
+        const home = /** @type {import('../render/renderer.js').SavedPage} */ (site.pages.get(config.home));
+        const media = new Set();
+        const favicon = await writeFavicon(config, home, write, media);
+        const shell = {
+            config,
+            stylesheet,
+            favicon,
+            header: (config.theme.header && (await readText(config.theme.header))) || '',
+            footer: (config.theme.footer && (await readText(config.theme.footer))) || '',
+        };
+
+        let largest = { path: '/', bytes: 0 };
+        for (const page of pages) {
+            const urlPath = /** @type {string} */ (paths.get(page.id));
+            const renderer = new Renderer(site, page);
+            const seo = config.seo.pages[page.id] ?? {};
+            const html = renderDocument(shell, {
+                title: seo.title || page.title,
+                description: seo.description || (page.id === config.home && config.seo.description) || firstText(page, renderer),
+                path: urlPath,
+                image: firstImage(page),
+                body: renderBody(page, renderer),
+            });
+            for (const name of renderer.mediaUsed) media.add(name);
+            await write(fileForPath(urlPath), html);
+            const bytes = gzipSync(html).length;
+            if (bytes > largest.bytes) largest = { path: urlPath, bytes };
+        }
+        const missing = '<h1>Page not found</h1>\n<p>This page does not exist or has moved. <a href="/">Go to the home page</a>.</p>';
+        await write('404.html', renderDocument(shell, { title: 'Page not found', noindex: true, body: missing }));
+
+        await mkdir(path.join(out, 'media'), { recursive: true });
+        for (const name of media) {
+            await copyFile(path.join(siteDir, CONTENT_DIR, 'media', name), path.join(out, 'media', name)).catch((error) => {
+                if (error.code !== 'ENOENT') throw error;
+                throw new UserError(`The image ${name} is missing from content/media.`, 'Run "npx blockbake pull" to download it again.');
+            });
+        }
+
+        const listed = pages.map((page) => ({ ...page, path: /** @type {string} */ (paths.get(page.id)) }));
+        const redirectFile = redirects({ configured: config.redirects, lock, pages: listed });
+        if (redirectFile.dropped) {
+            warnings.add({ message: `${redirectFile.dropped} redirects from old Notion addresses were left out, because Cloudflare allows 2,000.` });
+        }
+        await write('_redirects', redirectFile.text);
+        await write('_headers', headers(config.seo.indexing));
+        await write('robots.txt', robots(config));
+        if (config.seo.indexing) await write('sitemap.xml', sitemap(config.domain, listed));
+
+        await replaceDir(siteDir, out, OUTPUT_DIR);
+        await writeLock(siteDir, lock);
+        return { pages: listed, warnings, largest: { ...largest, bytes: largest.bytes + gzipSync(css).length } };
+    } catch (error) {
+        await discardDir(out);
+        throw error;
+    }
+}
+
+/**
+ * @param {import('../render/renderer.js').SavedPage} page
+ * @param {Renderer} r
+ */
+function renderBody(page, r) {
+    let cover = '';
+    if (page.cover) {
+        const src = 'media' in page.cover ? r.media(page.cover.media) : page.cover.url;
+        const { width, height } = /** @type {any} */ (page.cover);
+        if (src) cover = `<img${attributes({ class: 'cover', src, alt: '', width, height })}>\n`;
+    }
+    return `${cover}${r.icon(page.icon, 'page-icon')}<h1>${escapeHtml(page.title)}</h1>\n${r.blocks(page.blocks)}`;
+}
+
+/**
+ * The first real sentence on the page, for search results and link previews.
+ * @param {import('../render/renderer.js').SavedPage} page
+ * @param {Renderer} r
+ */
+function firstText(page, r) {
+    for (const block of page.blocks) {
+        if (!['paragraph', 'callout', 'quote'].includes(block.type)) continue;
+        const text = r.plainText(block.text);
+        if (text.length < 20) continue;
+        return text.length <= 160 ? text : `${text.slice(0, 159).replace(/\s+\S*$/, '')}…`;
+    }
+    return undefined;
+}
+
+/** @param {import('../render/renderer.js').SavedPage} page */
+function firstImage(page) {
+    const image = [page.cover, ...page.blocks.filter((block) => block.type === 'image')].find((item) => item && 'media' in item);
+    const name = image && /** @type {any} */ (image).media;
+    // Link previews do not accept SVG.
+    return name && !name.endsWith('.svg') ? `/media/${name}` : undefined;
+}
+
+/**
+ * @param {import('../config/validate.js').LoadedConfig} config
+ * @param {import('../render/renderer.js').SavedPage} home
+ * @param {(name: string, data: string | Buffer) => Promise<void>} write
+ * @param {Set<string>} media
+ */
+async function writeFavicon(config, home, write, media) {
+    if (config.theme.favicon) {
+        const name = `/favicon${path.extname(config.theme.favicon).toLowerCase()}`;
+        await write(name, await readFile(config.theme.favicon));
+        return name;
+    }
+    if (!home.icon) return undefined;
+    if ('emoji' in home.icon) {
+        await write('/favicon.svg', emojiFavicon(home.icon.emoji));
+        return '/favicon.svg';
+    }
+    media.add(home.icon.media);
+    return `/media/${home.icon.media}`;
+}
