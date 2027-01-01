@@ -65,6 +65,45 @@ test('new pages wait for approval, and their titles are not saved', async (t) =>
     assert.ok((await titles(site)).includes('Secret Budget Draft'));
 });
 
+test('a page can be given an address when it is approved, or later', async (t) => {
+    const site = await makeSite(t, { config: { exclude: [IDS.draft] } });
+    await site.run('pull', '--yes');
+    await site.configure({});
+    const lock = async () => JSON.parse(await site.read('blockbake.lock.json'));
+    const before = await everything(site);
+    const taken = (await lock()).pages[IDS.volunteer].slug;
+    const refused = [
+        [['--address', '/budget'], /exactly one page/],
+        [['--approve', IDS.draft, '--approve', IDS.volunteer, '--address', '/budget'], /exactly one page/],
+        [['--approve', IDS.draft, '--address', 'https://example.com/budget'], /letters, numbers and single dashes/],
+        [['--approve', IDS.draft, '--address', '/media/x'], /reserved/],
+        [['--approve', IDS.draft, '--address', taken.toUpperCase()], /already uses/],
+        [['--approve', IDS.home, '--address', '/start'], /home page is always/],
+        [['--approve', '9'.repeat(32), '--address', '/budget'], /not under your home page/],
+    ];
+    for (const [flags, message] of refused) {
+        const { code, error } = await site.run('pull', ...flags);
+        assert.equal(code, 1, flags.join(' '));
+        assert.match(error, message);
+        assert.deepEqual(await everything(site), before);
+    }
+
+    // The slash is optional, and an empty box on GitHub means no address.
+    assert.equal((await site.run('pull', '--approve', IDS.draft, '--address= budget/ ')).code, 0);
+    assert.equal((await lock()).pages[IDS.draft].slug, '/budget');
+    assert.equal((await site.run('pull', '--address=')).code, 0);
+    assert.equal((await lock()).pages[IDS.draft].slug, '/budget');
+
+    // A page that is already online can move. Its old address redirects.
+    assert.equal((await site.run('pull', '--approve', IDS.draft, '--address', '/money')).code, 0);
+    assert.equal((await lock()).pages[IDS.draft].slug, '/money');
+    assert.equal((await lock()).redirects['/budget'], IDS.draft);
+
+    await site.configure({ slugs: { '/finances': IDS.draft }, redirects: { '/old': '/money' } });
+    assert.match((await site.run('pull', '--approve', IDS.draft, '--address', '/cash')).error, /already gives this page the address \/finances/);
+    assert.match((await site.run('pull', '--approve', IDS.volunteer, '--address', '/old')).error, /listed under redirects/);
+});
+
 test('newPages: publish skips approval', async (t) => {
     const site = await makeSite(t, { config: { newPages: 'publish' } });
     assert.equal((await site.run('pull')).code, 0);

@@ -7,7 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       approve:
-        description: Links to new Notion pages to publish (optional, separated by spaces)
+        description: New page to publish. Paste its Notion link (optional).
+        type: string
+      address:
+        description: Address for that page, such as /summer-camp (optional). Without one, it comes from the title.
         type: string
       allow_page_drop:
         description: Continue even if many pages were removed
@@ -65,11 +68,13 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           APPROVE: ${{ inputs.approve }}
+          ADDRESS: ${{ inputs.address }}
           ALLOW_PAGE_DROP: ${{ inputs.allow_page_drop }}
         run: |
           options=()
           read -ra links <<< "$APPROVE"
           for link in "${links[@]}"; do options+=(--approve "$link"); done
+          if [ -n "$ADDRESS" ]; then options+=("--address=$ADDRESS"); fi
           if [ "$ALLOW_PAGE_DROP" = "true" ]; then options+=(--allow-page-drop); fi
           npx blockbake pull "${options[@]}"
 

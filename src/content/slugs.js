@@ -35,6 +35,14 @@ export function slugProblem(slug) {
 }
 
 /**
+ * Tidies an address someone typed, so "summer-camp/" works as well as "/summer-camp".
+ * @param {string} text
+ */
+export function tidySlug(text) {
+    return `/${text.trim().replace(/^\/+|\/+$/g, '')}`;
+}
+
+/**
  * Makes a path from a page title, such as "FAQ & Rules" to "/faq-and-rules".
  * @param {string} title
  * @param {string} id Used when the title has no Latin letters or numbers.
@@ -54,13 +62,14 @@ export function slugFromTitle(title, id) {
 }
 
 /**
- * Decides the path of every page: config first, then the lock file, then the title.
+ * Decides the path of every page: config first, then an address chosen just now, then the lock file, then the title.
  * @param {{ id: string, title: string }[]} pages In site order, so duplicates number the same way each time.
  * @param {{ home: string, slugs: Record<string, string> }} config
  * @param {LockFile} lock
+ * @param {{ page: string, slug: string }} [chosen]
  * @returns {{ paths: Map<string, string>, lock: LockFile }}
  */
-export function assignSlugs(pages, config, lock) {
+export function assignSlugs(pages, config, lock, chosen) {
     /** @type {Map<string, string>} */
     const paths = new Map();
     /** @type {Map<string, string>} Lowercase path to page, because Windows ignores case. */
@@ -75,6 +84,7 @@ export function assignSlugs(pages, config, lock) {
     for (const [slug, id] of Object.entries(config.slugs)) {
         if (published.has(id)) take(id, slug);
     }
+    if (chosen && published.has(chosen.page) && !paths.has(chosen.page)) take(chosen.page, chosen.slug);
     for (const { id } of pages) {
         const saved = lock.pages[id]?.slug;
         if (saved && saved !== '/' && !paths.has(id) && !taken.has(saved.toLowerCase())) take(id, saved);

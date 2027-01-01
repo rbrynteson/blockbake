@@ -7,7 +7,7 @@ fast website on your own domain, and keeps it up to date every night.
 
 - **Fast.** Visitors get a small HTML page and one stylesheet, with no JavaScript.
 - **Free to run.** Works with the free plans of Notion, GitHub and Cloudflare.
-- **Private by default.** Your Notion pages don't need to be public, and new pages wait for your approval.
+- **Private by default.** Your Notion pages don't need to be public, and [new pages stay off the site](#add-a-new-page) until you approve them.
 - **Safe.** If an update fails, the site that is online stays as it was.
 
 Works with Notion. Not affiliated with, endorsed by or sponsored by Notion.
@@ -42,6 +42,7 @@ pages, and mostly on the size of your images.
   6. [Turn on HTTPS and redirect www](#6-turn-on-https-and-redirect-www-optional) (optional)
   7. [Turn on automatic updates](#7-turn-on-automatic-updates)
 - [Everyday use](#everyday-use)
+  - [Add a new page](#add-a-new-page)
 - [Settings](#settings)
 - [Commands](#commands)
 - [What works from Notion](#what-works-from-notion)
@@ -305,29 +306,72 @@ git push -u origin main
 The first update starts right away. Watch it on the repository's **Actions** tab.
 A green check means your site is up to date.
 
+> [!IMPORTANT]
+> Automatic updates publish changes to pages that are already on your site. **New
+> pages don't appear on their own.** You approve each one once, as shown in
+> [Add a new page](#add-a-new-page), or [turn approval off](#publish-new-pages-automatically).
+
 ## Everyday use
 
-**Edit a page.** Change it in Notion. It goes live overnight.
+| What you do in Notion | What the nightly update does |
+|---|---|
+| Edit a page that's on the site | Publishes the change |
+| Rename a page | Updates the title and keeps the address |
+| Delete a page | Removes it from the site |
+| Add a new page | **Nothing, until you approve the page** |
 
 **Publish now.** On GitHub, open **Actions**, then **Update website**, then select
-**Run workflow**.
+**Run workflow**. Leave the boxes empty to publish your latest edits.
 
-**Add a page.** New pages wait until you approve them. Copy the page's link in
-Notion, select **Run workflow**, and paste the link into the first box. You can
-also run `npx blockbake pull` on your computer, which asks about each new page.
+### Add a new page
+
+New pages wait for your approval, so an unfinished draft can't end up online. You
+approve each page once. After that, its edits go live like any other page's.
+
+1. In Notion, put the page under your home page, or under any page on the site.
+2. Choose **Share**, then **Copy link**.
+3. On GitHub, open **Actions**, then **Update website**, then select **Run workflow**.
+4. Paste the link into the first box.
+5. If you want, type an address in the second box, such as `/summer-camp`. Without one, the address comes from the page's title.
+6. Select the green **Run workflow** button.
+
+Add pages one at a time if you want to choose their addresses. Otherwise, you can
+paste several links into the first box, with spaces between them.
+
+To change a page's address later, do the same with its link and the new address.
+The old address redirects to the new one.
+
+On your computer, `npx blockbake pull` asks about each new page. To choose the
+address there, use `npx blockbake pull --approve NOTION_LINK --address /summer-camp`.
+Then commit and push.
+
+### Publish new pages automatically
+
+To skip approval, change this in `blockbake.config.mjs`, then commit and push:
+
+```js
+newPages: 'publish',
+```
+
+> [!WARNING]
+> Every new page under your home page then goes online with the next update,
+> including unfinished drafts. Write drafts somewhere else in Notion, and move them
+> in when they are ready.
+
+### Other changes
 
 **Remove a page.** Delete it in Notion or move it out from under your home page.
 If many pages disappear at once, the update stops in case it was a mistake. If you
 meant it, select **Run workflow** and tick **Continue even if many pages were
 removed**.
 
-**Rename a page.** Its address stays the same, so old links keep working.
-
 **Change the settings or design.** Get the latest content first with `git pull`.
 Then edit, commit and push. The push updates the site.
 
-**Get a new version of Blockbake.** Run `npm install blockbake@latest`, then commit
-and push.
+**Get a new version of Blockbake.** Run `git pull`, then `npm install blockbake@latest`.
+To get the newest **Run workflow** page too, delete `.github/workflows/blockbake.yml`
+and run `npx blockbake init`. It puts the file back and keeps your other files. If
+you changed the nightly time, set it again. Then commit and push.
 
 The nightly update runs at about 08:23 UTC, and GitHub can start it late. To pick
 another time, change `cron` in `.github/workflows/blockbake.yml`.
@@ -346,7 +390,7 @@ Wherever a page is needed, you can use its Notion link or its ID.
 | `slugs` | Your own page addresses, such as `'/about': 'NOTION_LINK'` |
 | `exclude` | Pages that must never be published, with everything under them |
 | `include` | Pages outside the home page to publish too |
-| `newPages` | `'hold'` waits for your approval. `'publish'` puts new pages online right away, including unfinished drafts. |
+| `newPages` | `'hold'` keeps [new pages](#add-a-new-page) off the site until you approve them. This is the default. `'publish'` puts them online with the next update, including unfinished drafts. |
 | `theme.accent` | Color of links and highlights |
 | `theme.font` | `'system'`, `'serif'` or `'mono'` |
 | `theme.css` | Your own CSS file, added after the default styles |
@@ -399,8 +443,8 @@ Use Command Prompt instead of PowerShell, or type `npm.cmd` and `npx.cmd` instea
 of `npm` and `npx`.
 
 **A page is missing from the site.**
-It may be waiting for approval. Run `npx blockbake pull`, or look for a warning in
-the latest run on GitHub's **Actions** tab.
+New pages don't appear until you approve them. See [Add a new page](#add-a-new-page).
+The latest run on GitHub's **Actions** tab shows a warning for each page that is waiting.
 
 **The update failed on GitHub.**
 The site that is online hasn't changed. Open the failed run on the **Actions** tab.

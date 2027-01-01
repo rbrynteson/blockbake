@@ -1,4 +1,5 @@
 import { loadConfig } from '../config/load.js';
+import { slugProblem, tidySlug } from '../content/slugs.js';
 import { NotionClient } from '../notion/client.js';
 import { pullSite } from '../notion/pull.js';
 import { UserError } from '../util/errors.js';
@@ -9,11 +10,13 @@ import { requireToken } from './env.js';
 export const options = {
     yes: { type: 'boolean', short: 'y' },
     approve: { type: 'string', multiple: true },
+    address: { type: 'string' },
     'allow-page-drop': { type: 'boolean' },
 };
 export const usage = [
     ['--yes', 'Publish every page found, without asking'],
     ['--approve <link>', 'Publish this new page (can be used more than once)'],
+    ['--address <path>', 'Address for the page in --approve, such as /summer-camp'],
     ['--allow-page-drop', 'Continue even if many pages have disappeared'],
 ];
 
@@ -26,6 +29,7 @@ export default async function pull(context) {
         if (!id) throw new UserError(`"${value}" is not a Notion link or page ID.`, 'Copy the link from Share, then Copy link, in Notion.');
         return id;
     });
+    const address = chooseAddress(flags.address, chosen);
     const client = new NotionClient({ token: await requireToken(siteDir, context.env), baseUrl: context.notionUrl });
     print('Reading pages from Notion...');
     const result = await pullSite({
@@ -33,6 +37,7 @@ export default async function pull(context) {
         config,
         client,
         allowPageDrop: flags['allow-page-drop'],
+        address,
         approve: (request) => approve(request, chosen, context),
     });
     print(`Downloaded ${result.pages.length} page${result.pages.length === 1 ? '' : 's'}.`);
@@ -41,7 +46,7 @@ export default async function pull(context) {
         if (context.env.GITHUB_ACTIONS) {
             // Anyone can read the logs of a public repository, so leave out the titles.
             for (const page of result.held) print(`::warning title=New page waiting for approval::${notionLink(page.id)}`);
-            print('To publish one, choose "Run workflow" and paste its link into the box for new pages.');
+            print('To publish one, choose "Run workflow" and paste its link into the first box.');
         } else {
             for (const page of result.held) print(`  ${page.title}\n    ${notionLink(page.id)}`);
             print('To publish one, run "npx blockbake pull" in a terminal, or add it to slugs in the config.');
@@ -49,6 +54,21 @@ export default async function pull(context) {
         print('To hide one for good, add it to exclude.\n');
     }
     result.warnings.print(print);
+}
+
+/**
+ * @param {string | undefined} typed
+ * @param {string[]} chosen IDs from --approve.
+ */
+function chooseAddress(typed, chosen) {
+    if (!typed?.trim()) return undefined;
+    if (new Set(chosen).size !== 1) {
+        throw new UserError('An address needs exactly one page to go with it.', 'Give one Notion link and its address, and do other pages separately.');
+    }
+    const slug = tidySlug(typed);
+    const problem = slugProblem(slug);
+    if (problem) throw new UserError(`The address "${typed.trim()}" ${problem}`, 'Use something like /summer-camp.');
+    return { page: chosen[0], slug };
 }
 
 /**
