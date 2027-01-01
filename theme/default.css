@@ -317,6 +317,25 @@ th {
     color: var(--muted);
 }
 
+/* Stacked on phones, side by side when there is room. */
+@media (min-width: 42rem) {
+    .columns {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        column-gap: 2rem;
+    }
+
+    .column {
+        flex: var(--width, 1) 1 0;
+        min-width: 8rem;
+    }
+
+    .column > :is(h2, h3, h4, h5):first-child {
+        margin-top: 0;
+    }
+}
+
 .text-gray { color: var(--gray); }
 .text-brown { color: var(--brown); }
 .text-orange { color: var(--orange); }

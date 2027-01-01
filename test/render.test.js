@@ -246,13 +246,28 @@ test('unsupported blocks are reported, with a link', async () => {
     const { html, warnings } = await render([
         block('unsupported', { block_type: 'button' }),
         block('meeting_notes', { title: [text('Private meeting')] }, [p('Private words')]),
-        block('column_list', {}, [block('column', {}, [p('left')]), block('column', {}, [p('right')])]),
+        block('tab', {}, [p('tabbed')]),
         block('synced_block', {}, [p('synced')]),
     ]);
-    assert.equal(html, '<p>left</p><p>right</p><p>synced</p>');
+    assert.equal(html, '<p>tabbed</p><p>synced</p>');
     assert.equal(warnings.length, 3);
     assert.match(warnings[0], /"button"/);
     assert.match(warnings[1], /"meeting_notes"/);
+});
+
+test('columns sit side by side, and keep their widths when they differ', async () => {
+    const columns = (...ratios) =>
+        block('column_list', {}, ratios.map((ratio, i) => block('column', ratio ? { width_ratio: ratio } : {}, [p(`c${i}`)])));
+    const plain = '<div class="columns"><div class="column"><p>c0</p></div><div class="column"><p>c1</p></div></div>';
+    for (const even of [columns(0, 0), columns(0.5, 0.5), columns(0.5, 0)]) {
+        const { html, warnings } = await render([even]);
+        assert.equal(html, plain);
+        assert.deepEqual(warnings, []);
+    }
+    assert.equal(
+        (await render([columns(0.25, 0.75)])).html,
+        '<div class="columns"><div class="column" style="--width:0.25"><p>c0</p></div><div class="column" style="--width:0.75"><p>c1</p></div></div>',
+    );
 });
 
 test('link previews show the project they point at', async () => {

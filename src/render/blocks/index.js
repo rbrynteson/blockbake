@@ -3,6 +3,7 @@ import bulletedListItem from './bulleted_list_item.js';
 import callout from './callout.js';
 import childPage from './child_page.js';
 import code from './code.js';
+import columns from './columns.js';
 import containers from './containers.js';
 import divider from './divider.js';
 import file from './file.js';
@@ -39,6 +40,7 @@ const all = [
     callout,
     childPage,
     code,
+    columns,
     containers,
     divider,
     file,

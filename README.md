@@ -376,11 +376,11 @@ Add `--help` to any `blockbake` command to see its options.
 
 **Works:** text with formatting and colors, headings, bulleted and numbered lists,
 to-dos, toggles, quotes, callouts, dividers, images, simple tables, code,
-bookmarks, link previews, subpages, links between pages, synced blocks, page icons
-and page covers.
+bookmarks, link previews, columns, subpages, links between pages, synced blocks, page
+icons and page covers.
 
-**Works in a simpler form:** columns and tabs appear one below the other. Files and
-PDFs appear as links that visitors can open or download.
+**Works in a simpler form:** tabs appear one below the other. Columns do too, but only
+on phones. Files and PDFs appear as links that visitors can open or download.
 
 **Not yet:** databases, video, audio, embeds, equations, tables of contents and
 Notion's built-in icons. Emoji and uploaded icons work.
