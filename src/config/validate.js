@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { slugProblem } from '../content/slugs.js';
+import { NETWORKS } from '../site/navigation.js';
 import { UserError } from '../util/errors.js';
 import { parseNotionId } from '../util/ids.js';
-import { slugProblem } from '../content/slugs.js';
 
 /**
  * @typedef {object} LoadedConfig
@@ -14,6 +15,8 @@ import { slugProblem } from '../content/slugs.js';
  * @property {string[]} exclude
  * @property {string[]} include
  * @property {'hold' | 'publish'} newPages
+ * @property {Record<string, string>} menu Label to page or web address.
+ * @property {Record<string, string>} social Network to profile address.
  * @property {{ accent: string, font: string, css?: string, header?: string, footer?: string, favicon?: string }} theme
  * @property {{ indexing: boolean, description: string, pages: Record<string, { title?: string, description?: string }> }} seo
  * @property {Record<string, string>} redirects
@@ -21,7 +24,7 @@ import { slugProblem } from '../content/slugs.js';
  */
 
 const FIELDS = {
-    '': ['domain', 'siteName', 'language', 'home', 'slugs', 'exclude', 'include', 'newPages', 'theme', 'seo', 'redirects', 'checks'],
+    '': ['domain', 'siteName', 'language', 'home', 'slugs', 'exclude', 'include', 'newPages', 'menu', 'social', 'theme', 'seo', 'redirects', 'checks'],
     theme: ['accent', 'font', 'css', 'header', 'footer', 'favicon'],
     seo: ['indexing', 'description', 'pages'],
     checks: ['maxPageDrop'],
@@ -142,6 +145,28 @@ export function validateConfig(raw, siteDir) {
     const newPages = raw.newPages ?? 'hold';
     if (!['hold', 'publish'].includes(newPages)) fail('newPages', `"${newPages}" is not a choice.`, "Use 'hold' or 'publish'.");
 
+    /** @type {Record<string, string>} */
+    const menu = {};
+    for (const [key, value] of Object.entries(group(raw.menu, 'menu'))) {
+        const field = `menu['${key}']`;
+        const label = key.trim();
+        const target = text(value, field, '');
+        if (!label) fail(field, 'has no name.', "Write it as 'Calendar': '/calendar'.");
+        else if (/^\/(?!\/)\S*$/.test(target) || isWebAddress(target)) menu[label] = target;
+        else if (parseNotionId(target)) menu[label] = `/${parseNotionId(target)}`;
+        else if (typeof value === 'string') fail(field, `"${target}" is not a page or web address.`, "Use something like '/calendar' or a Notion link.");
+    }
+
+    /** @type {Record<string, string>} */
+    const social = {};
+    for (const [network, value] of Object.entries(group(raw.social, 'social'))) {
+        const field = `social.${network}`;
+        const address = text(value, field, '');
+        if (!Object.hasOwn(NETWORKS, network)) fail(field, 'is not a network Blockbake knows.', `Choices here: ${Object.keys(NETWORKS).join(', ')}.`);
+        else if (isWebAddress(address)) social[network] = address;
+        else if (typeof value === 'string') fail(field, `"${address}" is not a web address.`, 'Use the full link to your profile, starting with https://.');
+    }
+
     const themeRaw = group(raw.theme, 'theme');
     const accent = text(themeRaw.accent, 'theme.accent', '#1f6feb');
     if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) {
@@ -215,11 +240,18 @@ export function validateConfig(raw, siteDir) {
         exclude,
         include,
         newPages,
+        menu,
+        social,
         theme,
         seo: { indexing, description: text(seoRaw.description, 'seo.description', ''), pages: seoPages },
         redirects,
         checks: { maxPageDrop },
     };
+}
+
+/** @param {string} value */
+function isWebAddress(value) {
+    return /^https?:\/\/\S+$/i.test(value) && URL.canParse(value);
 }
 
 /** @param {unknown} value */

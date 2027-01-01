@@ -42,6 +42,12 @@ test('names the field that needs fixing', () => {
     fails({ seo: 'yes' }, /seo: should be a group/);
     fails({ checks: { maxPageDrop: 30 } }, /checks\.maxPageDrop/);
     fails({ exclude: B }, /exclude: should be a list/);
+    fails({ menu: ['/about'] }, /menu: should be a list of pairs/);
+    fails({ menu: { About: 'about' } }, /menu\['About'\]: "about" is not a page/);
+    fails({ menu: { Bad: 'javascript:alert(1)' } }, /menu\['Bad'\]/);
+    fails({ menu: { About: 5 } }, /menu\['About'\]: should be text/);
+    fails({ social: { myspace: 'https://example.com' } }, /social\.myspace: is not a network.*instagram/);
+    fails({ social: { instagram: '@garden' } }, /social\.instagram: "@garden" is not a web address/);
 });
 
 test('finds conflicting page settings', () => {

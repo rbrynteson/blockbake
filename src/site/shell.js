@@ -1,11 +1,13 @@
 import { attributes, escapeHtml } from '../render/html.js';
+import { renderFooter, renderHeader } from './navigation.js';
 
 /**
  * @typedef {object} Shell
  * @property {import('../config/validate.js').LoadedConfig} config
  * @property {string} stylesheet
- * @property {string} header
- * @property {string} footer
+ * @property {string} header HTML that replaces the built-in header.
+ * @property {string} footer HTML that replaces the built-in footer.
+ * @property {import('./navigation.js').MenuItem[]} menu
  * @property {string} [favicon]
  */
 
@@ -14,7 +16,7 @@ import { attributes, escapeHtml } from '../render/html.js';
  * @param {Shell} shell
  * @param {{ title: string, description?: string, path?: string, image?: string, cover?: string, body: string, noindex?: boolean }} page
  */
-export function renderDocument({ config, stylesheet, header, footer, favicon }, page) {
+export function renderDocument({ config, stylesheet, header, footer, menu, favicon }, page) {
     const isHome = page.path === '/';
     const title = isHome || page.title === config.siteName ? page.title : `${page.title} · ${config.siteName}`;
     const base = config.domain ? `https://${config.domain}` : '';
@@ -40,7 +42,6 @@ export function renderDocument({ config, stylesheet, header, footer, favicon }, 
         favicon ? `<link rel="icon" href="${escapeHtml(favicon)}">` : '',
         `<link rel="stylesheet" href="${stylesheet}">`,
     ].filter(Boolean);
-    const top = header || (isHome ? '' : `<header class="site-header"><a href="/">${escapeHtml(config.siteName)}</a></header>`);
     return `<!doctype html>
 <html lang="${escapeHtml(config.language)}">
 <head>
@@ -48,12 +49,12 @@ ${head.join('\n')}
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-${top}
+${header || renderHeader(config.siteName, menu, page.path)}
 ${page.cover ?? ''}
 <main id="content">
 ${page.body}
 </main>
-${footer}
+${footer || renderFooter(config.social)}
 </body>
 </html>
 `;

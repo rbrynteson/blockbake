@@ -101,6 +101,55 @@ test('theme files are used as written', async (t) => {
     assert.match(css, /rebeccapurple/);
 });
 
+test('a menu and social links appear on every page', async (t) => {
+    const menu = {
+        'Plots & Fees': '/Plots-And-Fees/',
+        Help: `https://app.notion.com/p/Volunteer-${IDS.volunteer}`,
+        Old: '/old#top',
+        Ours: 'https://www.garden.example/questions',
+        Else: `https://other.example/${'d'.repeat(32)}`,
+        Gone: '/gone',
+        Secret: IDS.draft,
+    };
+    const social = { youtube: 'https://youtube.com/@garden', instagram: 'https://www.instagram.com/garden/?a=1&b=2' };
+    const { site, result } = await built(t, { ...LIVE, menu, social, redirects: { '/old': '/volunteer' } });
+    const header = (html) => html.match(/<header.*<\/header>/)?.[0] ?? '';
+    const home = await site.read('dist/index.html');
+    assert.deepEqual([...header(home).matchAll(/href="([^"]*)"/g)].map((match) => match[1]), [
+        '/', '/plots-and-fees', '/volunteer', '/old#top', '/questions', `https://other.example/${'d'.repeat(32)}`,
+    ]);
+    assert.match(header(home), />Plots &amp; Fees</);
+    assert.doesNotMatch(header(home), /aria-current/);
+    assert.match(result.out, /menu item "Gone" was left out/);
+    assert.match(result.out, /menu item "Secret" was left out/);
+
+    const plots = await site.read('dist/plots-and-fees.html');
+    assert.equal(plots.match(/aria-current="page"/g)?.length, 1);
+    assert.match(plots, /<a href="\/plots-and-fees" aria-current="page">/);
+    for (const html of [home, plots, await site.read('dist/404.html')]) {
+        assert.match(html, /<footer.*youtube.*href="https:\/\/www\.instagram\.com\/garden\/\?a=1&amp;b=2" aria-label="Instagram"/);
+        assert.doesNotMatch(html, /<script|<h1[^]*<h1/);
+    }
+    assert.equal((await site.run('check')).code, 0);
+});
+
+test('without a menu or social links, pages stay as they were', async (t) => {
+    const { site } = await built(t);
+    assert.doesNotMatch(await site.read('dist/index.html'), /<header|<footer|<nav/);
+    assert.match(await site.read('dist/volunteer.html'), /<header class="site-header"><a class="site-name" href="\/">Maple Street Garden<\/a><\/header>/);
+});
+
+test('theme files replace the menu and social links', async (t) => {
+    const { site } = await built(t);
+    await site.write('header.html', '<p>Top</p>');
+    await site.write('footer.html', '<p>Bottom</p>');
+    await site.configure({ exclude: [IDS.draft], menu: { Help: '/volunteer' }, social: { x: 'https://x.com/garden' }, theme: { header: './header.html', footer: './footer.html' } });
+    const { out } = await site.run('build');
+    assert.match(out, /"menu" is not shown, because theme\.header/);
+    assert.match(out, /"social" is not shown, because theme\.footer/);
+    assert.doesNotMatch(await site.read('dist/index.html'), /<nav|site-footer/);
+});
+
 test('a page excluded after the pull is gone from the next build', async (t) => {
     const site = await makeSite(t);
     await site.run('pull', '--yes');

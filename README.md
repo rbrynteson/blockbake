@@ -391,16 +391,43 @@ Wherever a page is needed, you can use its Notion link or its ID.
 | `exclude` | Pages that must never be published, with everything under them |
 | `include` | Pages outside the home page to publish too |
 | `newPages` | `'hold'` keeps [new pages](#add-a-new-page) off the site until you approve them. This is the default. `'publish'` puts them online with the next update, including unfinished drafts. |
+| `menu` | Links at the top of every page. See [Menu and social links](#menu-and-social-links). |
+| `social` | Icons at the bottom of every page that link to your profiles |
 | `theme.accent` | Color of links and highlights |
 | `theme.font` | `'system'`, `'serif'` or `'mono'` |
 | `theme.css` | Your own CSS file, added after the default styles |
-| `theme.header`, `theme.footer` | HTML files shown at the top and bottom of every page |
+| `theme.header`, `theme.footer` | Your own HTML files for the top and bottom of every page. They replace `menu` and `social`. |
 | `theme.favicon` | Image for the browser tab. The default is your home page's icon. |
 | `seo.indexing` | `true` lets search engines list the site. This needs a `domain`. |
 | `seo.description` | Description of the home page in search results |
 | `seo.pages` | Your own title or description for single pages |
 | `redirects` | Old addresses to new ones, such as `'/old': '/new'` |
 | `checks.maxPageDrop` | Stop if this share of pages disappears at once. `0.3` means 30%. |
+
+### Menu and social links
+
+Both are optional. Add them to `blockbake.config.mjs`, then commit and push:
+
+```js
+menu: {
+    'Calendar': '/calendar',
+    'Questions': '/faq',
+},
+
+social: {
+    instagram: 'https://www.instagram.com/your-name/',
+},
+```
+
+**Menu.** Your site's name is on the left and links to your home page. The menu is on
+the right, in the order you write it, and the current page is underlined. Each item
+can be an address on your site, a Notion link or any web address. Keep it to about five
+links. On phones, they wrap onto more lines if they need to. If you delete a page in
+Notion, its menu item goes away too, and the next update shows a warning.
+
+**Social links.** Choose from `facebook`, `github`, `instagram`, `linkedin`, `x` and
+`youtube`. The icons are part of your site, so these networks can't track your
+visitors unless they select one.
 
 ## Commands
 

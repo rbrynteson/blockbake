@@ -24,6 +24,17 @@ export default {
     // 'publish' puts them online with the next build, including unfinished drafts.
     newPages: 'hold',
 
+    // Links at the top of every page, in this order. Keep it short.
+    menu: {
+        // 'About': '/about',
+    },
+
+    // Icons at the bottom of every page.
+    // Choices: facebook, github, instagram, linkedin, x, youtube.
+    social: {
+        // instagram: 'https://www.instagram.com/your-name/',
+    },
+
     theme: {
         accent: '#1f6feb',
         font: 'system', // or 'serif' or 'mono'

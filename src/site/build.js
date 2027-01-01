@@ -11,6 +11,7 @@ import { UserError } from '../util/errors.js';
 import { discardDir, makeTempDir, readText, replaceDir } from '../util/files.js';
 import { Warnings } from '../util/warnings.js';
 import { emojiFavicon, headers, redirects, robots, sitemap } from './extras.js';
+import { resolveMenu } from './navigation.js';
 import { renderDocument } from './shell.js';
 import { buildStylesheet } from './theme.js';
 
@@ -63,8 +64,13 @@ export async function buildSite(siteDir, config) {
         const media = new Set();
         const downloads = new Map();
         const favicon = await writeFavicon(config, home, write, media);
+        for (const [setting, file] of /** @type {const} */ ([['menu', 'header'], ['social', 'footer']])) {
+            if (!config.theme[file] || !Object.keys(config[setting]).length) continue;
+            warnings.add({ message: `"${setting}" is not shown, because theme.${file} replaces it.` });
+        }
         const shell = {
             config,
+            menu: config.theme.header ? [] : resolveMenu(config, paths, lock, warnings),
             stylesheet,
             favicon,
             header: (config.theme.header && (await readText(config.theme.header))) || '',

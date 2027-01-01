@@ -36,7 +36,7 @@ body {
     overflow-wrap: break-word;
 }
 
-main, .site-header {
+main, .site-header, .site-footer {
     max-width: 46rem;
     margin: 0 auto;
     padding: 0 1.25rem;
@@ -48,8 +48,12 @@ main {
 }
 
 .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem 1.5rem;
     padding-top: 1.25rem;
-    font-weight: 600;
 }
 
 .site-header a {
@@ -57,8 +61,69 @@ main {
     text-decoration: none;
 }
 
-.site-header a:hover {
+.site-header a:hover, .site-header [aria-current] {
     text-decoration: underline;
+}
+
+.site-name {
+    font-weight: 600;
+}
+
+:is(.site-header, .site-footer) ul {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+:is(.site-header, .site-footer) li {
+    margin: 0;
+}
+
+.site-header ul {
+    gap: 0 1.25rem;
+}
+
+.site-header li a {
+    display: block;
+    padding: .25rem 0;
+}
+
+.site-header [aria-current] {
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: .35em;
+}
+
+.site-footer {
+    padding-bottom: 2rem;
+}
+
+.site-footer ul {
+    padding-top: .75rem;
+    border-top: 1px solid var(--line);
+}
+
+/* Large enough to tap. The first icon still lines up with the text above it. */
+.site-footer a {
+    display: block;
+    padding: .625rem;
+    color: var(--muted);
+}
+
+.site-footer li:first-child a {
+    margin-left: -.625rem;
+}
+
+.site-footer a:hover {
+    color: var(--ink);
+}
+
+.site-footer svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 .skip {
@@ -376,7 +441,7 @@ span[class*="bg-"] { padding: .1em .2em; border-radius: 3px; }
 .bg-red { --tint: var(--red); }
 
 @media print {
-    .site-header, .skip {
+    .site-header, .site-footer, .skip {
         display: none;
     }
 }
