@@ -225,6 +225,22 @@ details > .indent {
     padding-left: 0;
 }
 
+/* Keeps wrapped lines clear of the checkbox. */
+.todo label {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+}
+
+.todo input {
+    flex: none;
+    margin: 0;
+}
+
+.todo label > span {
+    min-width: 0;
+}
+
 .todo ul, .todo ol {
     margin-left: 1.6rem;
 }

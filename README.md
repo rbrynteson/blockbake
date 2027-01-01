@@ -411,6 +411,14 @@ In public repositories, GitHub turns off nightly runs after 60 days without
 activity. Blockbake adds a small commit after 45 quiet days to prevent this. If it
 still happens, open the workflow on the **Actions** tab and turn it back on.
 
+**A cover photo cuts off the wrong part.**
+Notion doesn't share where you positioned a cover. Add a `custom.css` file, set it as
+`theme.css`, and choose which part to keep. `0%` is the top and `100%` is the bottom:
+
+```css
+.cover { object-position: 50% 25%; }
+```
+
 **Put an earlier version back online.**
 In Cloudflare, open **Workers & Pages**, select your site and open **Deployments**.
 You can roll back to an earlier version there.
