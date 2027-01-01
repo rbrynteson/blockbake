@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readImageInfo } from '../content/image-info.js';
+import { stripDetails } from '../content/strip-details.js';
 import { UserError } from '../util/errors.js';
 import { parseLink } from '../util/links.js';
 
@@ -95,7 +96,8 @@ export class MediaSaver {
         if (data.length > HEAVY_BYTES) {
             this.warn(`${fileName(url)} is ${(data.length / 1024 / 1024).toFixed(1)} MB, which is slow on phones. Try to keep images under 0.5 MB.`, page, blockId);
         }
-        return { media: await this.store(data, info.extension), width: info.width, height: info.height };
+        const clean = stripDetails(data, info.extension, info.orientation);
+        return { media: await this.store(clean, info.extension), width: info.width, height: info.height };
     }
 
     /**

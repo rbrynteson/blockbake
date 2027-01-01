@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readImageInfo } from '../src/content/image-info.js';
+import { stripDetails } from '../src/content/strip-details.js';
 import { NotionClient } from '../src/notion/client.js';
 import { startFakeNotion } from './fixtures/fake-notion.js';
 import { jpegHeader, png } from './fixtures/images.js';
@@ -66,8 +67,8 @@ test('reads image sizes', () => {
     assert.deepEqual(readImageInfo(png(30, 20)), { extension: 'png', width: 30, height: 20 });
     assert.deepEqual(readImageInfo(jpegHeader(30, 20)), { extension: 'jpg', width: 30, height: 20 });
     // A phone photo stored sideways.
-    assert.deepEqual(readImageInfo(jpegHeader(30, 20, 6)), { extension: 'jpg', width: 20, height: 30 });
-    assert.deepEqual(readImageInfo(jpegHeader(30, 20, 3)), { extension: 'jpg', width: 30, height: 20 });
+    assert.deepEqual(readImageInfo(jpegHeader(30, 20, 6)), { extension: 'jpg', width: 20, height: 30, orientation: 6 });
+    assert.deepEqual(readImageInfo(jpegHeader(30, 20, 3)), { extension: 'jpg', width: 30, height: 20, orientation: 3 });
     assert.deepEqual(readImageInfo(Buffer.from('GIF89a\x1e\0\x14\0', 'latin1')), { extension: 'gif', width: 30, height: 20 });
     assert.deepEqual(readImageInfo(Buffer.from('<?xml version="1.0"?>\n<!-- x --><svg viewBox="0 0 30 20">')), { extension: 'svg', width: 30, height: 20 });
     assert.deepEqual(readImageInfo(Buffer.from('<svg width="30px" height="20" stroke-width="2">')), { extension: 'svg', width: 30, height: 20 });
@@ -75,4 +76,47 @@ test('reads image sizes', () => {
     lossless.writeUInt32LE(29 | (19 << 14), 21);
     assert.deepEqual(readImageInfo(lossless), { extension: 'webp', width: 30, height: 20 });
     for (const bad of ['', '<html><svg>', '\x89PNG\r\n\x1a\n']) assert.equal(readImageInfo(Buffer.from(bad, 'latin1')), null);
+});
+
+test('hidden photo details are removed, but the picture and its rotation stay', () => {
+    const segment = (marker, text) => {
+        const body = Buffer.from(text, 'latin1');
+        return Buffer.concat([Buffer.from([0xff, marker, 0, body.length + 2]), body]);
+    };
+    const start = jpegHeader(30, 20, 6);
+    const picture = Buffer.concat([
+        segment(0xda, 'scan'), Buffer.from([1, 0xff, 0, 2, 0xff, 0xd0, 3]),
+        segment(0xc4, 'tables'), segment(0xda, 'scan'), Buffer.from([4, 0xff, 0xd9]),
+    ]);
+    const photo = Buffer.concat([
+        start.subarray(0, 2), segment(0xe0, 'JFIF'), segment(0xe1, 'Exif\0\0GPS-SECRET'), segment(0xe1, 'http://ns.adobe.com/xap/SECRET'),
+        segment(0xe2, 'ICC_PROFILE\0color'), segment(0xe2, 'MPF\0SECRET'), segment(0xed, 'Photoshop SECRET'), segment(0xfe, 'SECRET note'),
+        start.subarray(-13), picture, jpegHeader(5, 5), Buffer.from('SECRET second photo'),
+    ]);
+    const clean = stripDetails(photo, 'jpg', 6);
+    assert.doesNotMatch(clean.toString('latin1'), /SECRET/);
+    assert.match(clean.toString('latin1'), /JFIF[\s\S]*Exif[\s\S]*ICC_PROFILE/);
+    assert.ok(clean.subarray(-picture.length).equals(picture));
+    assert.deepEqual(readImageInfo(clean), { extension: 'jpg', width: 20, height: 30, orientation: 6 });
+    assert.ok(stripDetails(clean, 'jpg', 6).equals(clean));
+
+    const plain = png(30, 20);
+    const note = Buffer.concat([Buffer.from([0, 0, 0, 6]), Buffer.from('tEXtSECRET....')]);
+    assert.ok(stripDetails(Buffer.concat([plain.subarray(0, 33), note, plain.subarray(33)]), 'png').equals(plain));
+
+    const part = (type, body) => {
+        const head = Buffer.from(`${type}....`);
+        head.writeUInt32LE(body.length, 4);
+        return Buffer.concat([head, body, Buffer.alloc(body.length % 2)]);
+    };
+    const riff = (...parts) => {
+        const body = Buffer.concat([Buffer.from('WEBP'), ...parts]);
+        const head = Buffer.from('RIFF....');
+        head.writeUInt32LE(body.length, 4);
+        return Buffer.concat([head, body]);
+    };
+    const canvas = (flags) => part('VP8X', Buffer.from([flags, 0, 0, 0, 29, 0, 0, 19, 0, 0]));
+    const pixels = part('VP8L', Buffer.from('odd'));
+    const webp = riff(canvas(0x2c), pixels, part('EXIF', Buffer.from('SECRET')), part('XMP ', Buffer.from('SECRET')));
+    assert.ok(stripDetails(webp, 'webp').equals(riff(canvas(0x20), pixels)));
 });

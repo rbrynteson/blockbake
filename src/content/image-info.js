@@ -3,6 +3,7 @@
  * @property {string} extension
  * @property {number} [width]
  * @property {number} [height]
+ * @property {number} [orientation] Set when a JPEG has to be rotated, 2 to 8.
  */
 
 /**
@@ -68,7 +69,7 @@ function svg(data) {
 /** @param {Buffer} data */
 function jpeg(data) {
     if (data.length < 4 || data.readUInt16BE(0) !== 0xffd8) return null;
-    let turned = false;
+    let orientation = 1;
     for (let at = 2; ; ) {
         if (data.readUInt8(at) !== 0xff) return { extension: 'jpg' };
         const marker = data.readUInt8(at + 1);
@@ -78,14 +79,15 @@ function jpeg(data) {
         }
         const length = data.readUInt16BE(at + 2);
         if (marker === 0xe1 && data.toString('latin1', at + 4, at + 10) === 'Exif\0\0') {
-            turned = exifOrientation(data.subarray(at + 10, at + 2 + length)) >= 5;
+            orientation = exifOrientation(data.subarray(at + 10, at + 2 + length));
         }
         const isSize = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
         if (isSize) {
             const height = data.readUInt16BE(at + 5);
             const width = data.readUInt16BE(at + 7);
             // Phones store portrait photos sideways with a note to rotate them. Browsers follow the note.
-            return { extension: 'jpg', width: turned ? height : width, height: turned ? width : height };
+            const size = orientation >= 5 ? { width: height, height: width } : { width, height };
+            return { extension: 'jpg', ...size, ...(orientation > 1 ? { orientation } : {}) };
         }
         at += 2 + length;
     }

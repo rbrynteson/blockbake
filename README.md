@@ -12,8 +12,26 @@ fast website on your own domain, and keeps it up to date every night.
 
 Works with Notion. Not affiliated with, endorsed by or sponsored by Notion.
 
+## How much faster
+
+A small club moved its website to Blockbake. Before, each visit loaded Notion's own
+app through a proxy on the club's domain. The pages and their content stayed the same.
+
+| Home page on a slow phone | Notion through a proxy | Blockbake |
+|---|---|---|
+| First content appears | 24.3 s | **1.6 s** |
+| Main content appears | 33.6 s | **2.3 s** |
+| Downloaded | 14.9 MB | **16 KB** |
+| Requests | 860 | **5** |
+| Lighthouse performance score | 25 | **98** |
+
+Measured in December 2026 with Lighthouse 12.8.2, which simulates a mid-range phone on
+a slow connection. Each number is the median of three runs. Your results depend on your
+pages, and mostly on the size of your images.
+
 ## Contents
 
+- [How much faster](#how-much-faster)
 - [Before you start](#before-you-start)
 - Set up your site
   1. [Create the site folder](#1-create-the-site-folder)
@@ -358,8 +376,8 @@ Add `--help` to any `blockbake` command to see its options.
 
 **Works:** text with formatting and colors, headings, bulleted and numbered lists,
 to-dos, toggles, quotes, callouts, dividers, images, simple tables, code,
-bookmarks, link previews, subpages, links between pages, synced blocks, page icons and page
-covers.
+bookmarks, link previews, subpages, links between pages, synced blocks, page icons
+and page covers.
 
 **Works in a simpler form:** columns and tabs appear one below the other. Files and
 PDFs appear as links that visitors can open or download.
@@ -401,7 +419,8 @@ You can roll back to an earlier version there.
 
 - The site's repository holds a copy of your content and its history, even for pages you later remove. Keep it private.
 - Blockbake only reads from Notion. It never downloads comments or details about people.
-- Images and files are published as they are. Files can contain hidden details too, such as the author's name. Photos can contain hidden details, such as where they were taken, so remove those before adding them to Notion.
+- Blockbake removes hidden details, such as where a photo was taken, from JPG, PNG and WebP images. Images it can't download still load from the site they are on.
+- Files and PDFs are published as they are, and so are photos added as files. They can contain hidden details, such as the author's name, so remove those before adding them to Notion.
 - Blockbake collects no usage data.
 - Cloudflare can add its own Web Analytics script to sites on your domain. You can turn that off in your Cloudflare dashboard.
 

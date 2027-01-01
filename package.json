@@ -1,9 +1,10 @@
 {
   "name": "blockbake",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Fast static websites from your Notion pages.",
   "type": "module",
   "license": "MIT",
+  "author": "rbrynteson",
   "homepage": "https://github.com/rbrynteson/blockbake#readme",
   "repository": {
     "type": "git",
@@ -26,7 +27,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "static-site-generator",
