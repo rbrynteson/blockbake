@@ -8,7 +8,7 @@ import { run } from '../src/cli/main.js';
 import { redirects } from '../src/site/extras.js';
 import { makeSite } from './fixtures/helpers.js';
 import { png } from './fixtures/images.js';
-import { dashed, p, text } from './fixtures/notion.js';
+import { childPage, dashed, p, page, text } from './fixtures/notion.js';
 import { IDS } from './fixtures/sample-site.js';
 
 const LIVE = { domain: 'garden.example', seo: { indexing: true }, exclude: [IDS.draft] };
@@ -157,8 +157,8 @@ test('pages can have an author and a share image', async (t) => {
     await site.write('share.png', png(40, 20));
     await site.write('notes.txt', 'not an image');
     const seo = (values) => site.configure({ ...LIVE, seo: { indexing: true, author: 'Ann "A" Lee', image: './share.png', ...values } });
-    const tags = async (page) => {
-        const html = await site.read(`dist/${page}.html`);
+    const tags = async (name) => {
+        const html = await site.read(`dist/${name}.html`);
         return [html.match(/name="author" content="([^"]*)"/)?.[1], html.match(/og:image" content="([^"]*)"/)?.[1]];
     };
     await seo({ pages: { [IDS.plots]: { author: 'Bo', image: 'https://img.example/a.png' }, [IDS.home]: { image: 'share.png' } } });
@@ -179,6 +179,23 @@ test('pages can have an author and a share image', async (t) => {
 
     await seo({ image: './notes.txt' });
     assert.match((await site.run('build')).error, /notes\.txt can't be used as a share image/);
+});
+
+test('a byline is not used as the description when there is real text', async (t) => {
+    const post = (id, title, ...lines) => page(id, title, lines.map((line) => p(line)));
+    const [HOME, LONG, SHORT] = ['1', '2', '3'].map((digit) => digit.repeat(32));
+    const intro = 'We planted forty tomato seedlings this spring, and every one of them survived.';
+    const pages = [
+        page(HOME, 'Home', [p('Welcome to the garden blog.'), childPage(LONG, 'Long'), childPage(SHORT, 'Short')]),
+        post(LONG, 'Long', 'Ann Lee, September 15th, 2026', 'Hi!', intro),
+        post(SHORT, 'Short', 'Hi!', 'Ann Lee, September 15th, 2026'),
+    ];
+    const site = await makeSite(t, { config: { home: HOME }, pages });
+    assert.equal((await site.run('pull', '--yes')).code, 0);
+    assert.equal((await site.run('build')).code, 0);
+    const description = async (name) => (await site.read(`dist/${name}.html`)).match(/name="description" content="([^"]*)"/)?.[1];
+    assert.equal(await description('long'), intro);
+    assert.equal(await description('short'), 'Ann Lee, September 15th, 2026');
 });
 
 test('code for the head is added as written', async (t) => {

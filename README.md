@@ -440,8 +440,9 @@ unless they select one. An email address here is public, so spammers can find it
 ### Authors and share images
 
 When someone shares a link to your site, apps such as LinkedIn and Slack show a
-preview. Its image is the page's cover or first image. You can choose another one, and
-name the author (this needs Blockbake 0.8.0 or newer):
+preview. Its text is the page's first full sentence, and its image is the page's cover
+or first image. You can set your own text with `description` under `pages`,
+choose another image, and name the author (this needs Blockbake 0.8.0 or newer):
 
 ```js
 seo: {

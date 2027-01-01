@@ -160,17 +160,16 @@ function renderBody(page, r) {
 
 /**
  * The first real sentence on the page, for search results and link previews.
+ * Short lines are often a byline or a date, so they are only used when there is nothing longer.
  * @param {import('../render/renderer.js').SavedPage} page
  * @param {Renderer} r
  */
 function firstText(page, r) {
-    for (const block of page.blocks) {
-        if (!['paragraph', 'callout', 'quote'].includes(block.type)) continue;
-        const text = r.plainText(block.text);
-        if (text.length < 20) continue;
-        return text.length <= 160 ? text : `${text.slice(0, 159).replace(/\s+\S*$/, '')}…`;
-    }
-    return undefined;
+    const texts = page.blocks
+        .filter((block) => ['paragraph', 'callout', 'quote'].includes(block.type))
+        .map((block) => r.plainText(block.text).replace(/\s+/g, ' ').trim());
+    const text = texts.find((item) => item.length >= 50) ?? texts.find((item) => item.length >= 20);
+    return text && text.length > 160 ? `${text.slice(0, 159).replace(/\s+\S*$/, '')}…` : text;
 }
 
 /**
