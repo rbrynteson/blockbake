@@ -2,10 +2,14 @@ import { attributes, escapeHtml } from '../render/html.js';
 import { parseLink } from '../util/links.js';
 
 /**
- * Networks with an icon. The icons are part of the page, so nothing loads from these sites.
+ * Choices for "social", each with an icon. The icons are part of the page, so nothing loads from these sites.
  * @type {Record<string, { label: string, icon: string }>}
  */
 export const NETWORKS = {
+    email: {
+        label: 'Email',
+        icon: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6.5 9 6.5 9-6.5"/></g>',
+    },
     facebook: {
         label: 'Facebook',
         icon: '<path fill="currentColor" d="M14 22v-8.2h2.8l.5-3.4H14V8.2c0-1 .5-1.8 1.9-1.8h1.5V3.5s-1.3-.3-2.6-.3c-2.7 0-4.3 1.6-4.3 4.5v2.7h-3v3.4h3V22z"/>',
@@ -95,11 +99,12 @@ export function renderHeader(siteName, menu, current) {
     return `<header class="site-header">${name}<nav><ul>${items.join('')}</ul></nav></header>`;
 }
 
-/** @param {Record<string, string>} social Network to profile address. */
-export function renderFooter(social) {
-    const links = Object.entries(social).map(([network, href]) => {
+/** @param {import('../config/validate.js').LoadedConfig['social']} social */
+export function renderFooter({ text, links }) {
+    const icons = Object.entries(links).map(([network, href]) => {
         const { label, icon } = NETWORKS[network];
         return `<li><a${attributes({ href, 'aria-label': label, title: label })}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></a></li>`;
     });
-    return links.length ? `<footer class="site-footer"><ul>${links.join('')}</ul></footer>` : '';
+    if (!icons.length) return '';
+    return `<footer class="site-footer"><div>${text ? `<p>${escapeHtml(text)}</p>` : ''}<ul>${icons.join('')}</ul></div></footer>`;
 }

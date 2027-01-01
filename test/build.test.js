@@ -111,7 +111,7 @@ test('a menu and social links appear on every page', async (t) => {
         Gone: '/gone',
         Secret: IDS.draft,
     };
-    const social = { youtube: 'https://youtube.com/@garden', instagram: 'https://www.instagram.com/garden/?a=1&b=2' };
+    const social = { text: 'Say hi & <wave>', email: 'hi@garden.example', youtube: 'https://youtube.com/@garden', instagram: 'https://www.instagram.com/garden/?a=1&b=2' };
     const { site, result } = await built(t, { ...LIVE, menu, social, redirects: { '/old': '/volunteer' } });
     const header = (html) => html.match(/<header.*<\/header>/)?.[0] ?? '';
     const home = await site.read('dist/index.html');
@@ -127,7 +127,7 @@ test('a menu and social links appear on every page', async (t) => {
     assert.equal(plots.match(/aria-current="page"/g)?.length, 1);
     assert.match(plots, /<a href="\/plots-and-fees" aria-current="page">/);
     for (const html of [home, plots, await site.read('dist/404.html')]) {
-        assert.match(html, /<footer.*youtube.*href="https:\/\/www\.instagram\.com\/garden\/\?a=1&amp;b=2" aria-label="Instagram"/);
+        assert.match(html, /<footer.*<p>Say hi &amp; &lt;wave&gt;<\/p>.*href="mailto:hi@garden\.example" aria-label="Email".*youtube.*href="https:\/\/www\.instagram\.com\/garden\/\?a=1&amp;b=2" aria-label="Instagram"/);
         assert.doesNotMatch(html, /<script|<h1[^]*<h1/);
     }
     assert.equal((await site.run('check')).code, 0);

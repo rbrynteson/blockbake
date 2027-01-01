@@ -392,7 +392,7 @@ Wherever a page is needed, you can use its Notion link or its ID.
 | `include` | Pages outside the home page to publish too |
 | `newPages` | `'hold'` keeps [new pages](#add-a-new-page) off the site until you approve them. This is the default. `'publish'` puts them online with the next update, including unfinished drafts. |
 | `menu` | Links at the top of every page. See [Menu and social links](#menu-and-social-links). |
-| `social` | Icons at the bottom of every page that link to your profiles |
+| `social` | Icons at the bottom of every page that link to your profiles or email, with optional text in front |
 | `theme.accent` | Color of links and highlights |
 | `theme.font` | `'system'`, `'serif'` or `'mono'` |
 | `theme.css` | Your own CSS file, added after the default styles |
@@ -415,7 +415,9 @@ menu: {
 },
 
 social: {
+    text: 'Connect with us',
     instagram: 'https://www.instagram.com/your-name/',
+    email: 'name@example.com',
 },
 ```
 
@@ -425,9 +427,10 @@ can be an address on your site, a Notion link or any web address. Keep it to abo
 links. On phones, they wrap onto more lines if they need to. If you delete a page in
 Notion, its menu item goes away too, and the next update shows a warning.
 
-**Social links.** Choose from `facebook`, `github`, `instagram`, `linkedin`, `x` and
-`youtube`. The icons are part of your site, so these networks can't track your
-visitors unless they select one.
+**Social links.** Choose from `email`, `facebook`, `github`, `instagram`, `linkedin`,
+`x` and `youtube`. The icons appear in the order you write them, after the `text` if
+you add any. They are part of your site, so these networks can't track your visitors
+unless they select one. An email address here is public, so spammers can find it too.
 
 ## Commands
 

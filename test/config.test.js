@@ -47,6 +47,9 @@ test('names the field that needs fixing', () => {
     fails({ menu: { Bad: 'javascript:alert(1)' } }, /menu\['Bad'\]/);
     fails({ menu: { About: 5 } }, /menu\['About'\]: should be text/);
     fails({ social: { myspace: 'https://example.com' } }, /social\.myspace: is not a network.*instagram/);
+    fails({ social: { email: 'https://example.com' } }, /social\.email: .*is not an email address/);
+    fails({ social: { text: 5 } }, /social\.text: should be text/);
+    assert.deepEqual(check({ social: { text: 'Hi', email: 'mailto:a@b.co' } }).social, { text: 'Hi', links: { email: 'mailto:a@b.co' } });
     fails({ social: { instagram: '@garden' } }, /social\.instagram: "@garden" is not a web address/);
 });
 

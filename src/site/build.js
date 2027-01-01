@@ -64,8 +64,8 @@ export async function buildSite(siteDir, config) {
         const media = new Set();
         const downloads = new Map();
         const favicon = await writeFavicon(config, home, write, media);
-        for (const [setting, file] of /** @type {const} */ ([['menu', 'header'], ['social', 'footer']])) {
-            if (!config.theme[file] || !Object.keys(config[setting]).length) continue;
+        for (const [setting, file, values] of /** @type {const} */ ([['menu', 'header', config.menu], ['social', 'footer', config.social.links]])) {
+            if (!config.theme[file] || !Object.keys(values).length) continue;
             warnings.add({ message: `"${setting}" is not shown, because theme.${file} replaces it.` });
         }
         const shell = {

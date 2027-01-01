@@ -30,8 +30,9 @@ export default {
     },
 
     // Icons at the bottom of every page.
-    // Choices: facebook, github, instagram, linkedin, x, youtube.
+    // Choices: email, facebook, github, instagram, linkedin, x, youtube.
     social: {
+        // text: 'Connect with us',
         // instagram: 'https://www.instagram.com/your-name/',
     },
 

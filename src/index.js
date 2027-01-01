@@ -28,8 +28,8 @@
  * @property {'hold' | 'publish'} [newPages] What to do with subpages nobody has approved yet.
  *   'hold' (default) waits for approval. 'publish' puts them online with the next build.
  * @property {Record<string, string>} [menu] Links at the top of every page, such as { 'About': '/about' }.
- * @property {{ facebook?: string, github?: string, instagram?: string, linkedin?: string, x?: string, youtube?: string }} [social]
- *   Your profile addresses, shown as icons at the bottom of every page.
+ * @property {{ text?: string, email?: string, facebook?: string, github?: string, instagram?: string, linkedin?: string, x?: string, youtube?: string }} [social]
+ *   Your addresses, shown as icons at the bottom of every page, with optional text in front.
  * @property {ThemeConfig} [theme]
  * @property {SeoConfig} [seo]
  * @property {Record<string, string>} [redirects] Old path to new path.

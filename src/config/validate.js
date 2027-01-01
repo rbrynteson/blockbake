@@ -16,7 +16,7 @@ import { parseNotionId } from '../util/ids.js';
  * @property {string[]} include
  * @property {'hold' | 'publish'} newPages
  * @property {Record<string, string>} menu Label to page or web address.
- * @property {Record<string, string>} social Network to profile address.
+ * @property {{ text: string, links: Record<string, string> }} social Words before the icons, and network to address.
  * @property {{ accent: string, font: string, css?: string, header?: string, footer?: string, favicon?: string }} theme
  * @property {{ indexing: boolean, description: string, pages: Record<string, { title?: string, description?: string }> }} seo
  * @property {Record<string, string>} redirects
@@ -157,13 +157,18 @@ export function validateConfig(raw, siteDir) {
         else if (typeof value === 'string') fail(field, `"${target}" is not a page or web address.`, "Use something like '/calendar' or a Notion link.");
     }
 
-    /** @type {Record<string, string>} */
-    const social = {};
+    /** @type {LoadedConfig['social']} */
+    const social = { text: '', links: {} };
     for (const [network, value] of Object.entries(group(raw.social, 'social'))) {
         const field = `social.${network}`;
         const address = text(value, field, '');
-        if (!Object.hasOwn(NETWORKS, network)) fail(field, 'is not a network Blockbake knows.', `Choices here: ${Object.keys(NETWORKS).join(', ')}.`);
-        else if (isWebAddress(address)) social[network] = address;
+        if (network === 'text') social.text = address;
+        else if (!Object.hasOwn(NETWORKS, network)) fail(field, 'is not a network Blockbake knows.', `Choices here: text, ${Object.keys(NETWORKS).join(', ')}.`);
+        else if (network === 'email') {
+            const email = address.replace(/^mailto:/i, '');
+            if (/^[^\s@<>"?&#%]+@[^\s@<>"?&#%]+\.[^\s@<>"?&#%]+$/.test(email)) social.links.email = `mailto:${email}`;
+            else if (typeof value === 'string') fail(field, `"${address}" is not an email address.`, "Write it as 'name@example.com'.");
+        } else if (isWebAddress(address)) social.links[network] = address;
         else if (typeof value === 'string') fail(field, `"${address}" is not a web address.`, 'Use the full link to your profile, starting with https://.');
     }
 
