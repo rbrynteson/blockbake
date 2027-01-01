@@ -358,7 +358,7 @@ Add `--help` to any `blockbake` command to see its options.
 
 **Works:** text with formatting and colors, headings, bulleted and numbered lists,
 to-dos, toggles, quotes, callouts, dividers, images, simple tables, code,
-bookmarks, subpages, links between pages, synced blocks, page icons and page
+bookmarks, link previews, subpages, links between pages, synced blocks, page icons and page
 covers.
 
 **Works in a simpler form:** columns and tabs appear one below the other. Files and

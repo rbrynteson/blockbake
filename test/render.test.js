@@ -255,6 +255,12 @@ test('unsupported blocks are reported, with a link', async () => {
     assert.match(warnings[1], /"meeting_notes"/);
 });
 
+test('link previews show the project they point at', async () => {
+    const { html, warnings } = await render([block('link_preview', { url: 'https://github.com/octo/garden-app' })]);
+    assert.equal(html, '<p class="bookmark"><a href="https://github.com/octo/garden-app"><span>octo/garden-app</span><small>github.com</small></a></p>');
+    assert.deepEqual(warnings, []);
+});
+
 test('files show a name, type and size, and links elsewhere are kept', async () => {
     const own = block('file', { type: 'file', file: { url: 'x' }, name: 'Rules.pdf', caption: [text('Read <me>')] });
     const other = (url) => block('file', { type: 'external', external: { url }, name: 'Map', caption: [] });
@@ -269,7 +275,7 @@ test('trashed blocks are left out', async () => {
 });
 
 test('every supported block type has a renderer', async () => {
-    const brief = 'paragraph heading_1 heading_2 heading_3 heading_4 bulleted_list_item numbered_list_item to_do toggle quote callout divider image table code bookmark child_page file pdf';
+    const brief = 'paragraph heading_1 heading_2 heading_3 heading_4 bulleted_list_item numbered_list_item to_do toggle quote callout divider image table code bookmark child_page file pdf link_preview';
     for (const type of brief.split(' ')) assert.ok(blockTypes.has(type), type);
 });
 
