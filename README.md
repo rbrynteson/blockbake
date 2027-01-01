@@ -406,7 +406,8 @@ Wherever a page is needed, you can use its Notion link or its ID.
 
 ### Menu and social links
 
-Both are optional. Add them to `blockbake.config.mjs`, then commit and push:
+Both are optional and need Blockbake 0.7.0 or newer. Add them to
+`blockbake.config.mjs`, then commit and push:
 
 ```js
 menu: {
