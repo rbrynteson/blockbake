@@ -42,6 +42,12 @@ test('names the field that needs fixing', () => {
     fails({ seo: 'yes' }, /seo: should be a group/);
     fails({ checks: { maxPageDrop: 30 } }, /checks\.maxPageDrop/);
     fails({ exclude: B }, /exclude: should be a list/);
+    fails({ analytics: { google: 'UA-12345-1' } }, /analytics\.google: .*Measurement ID/);
+    fails({ analytics: { google: "G-1234');x('" } }, /analytics\.google/);
+    fails({ theme: { head: './missing.html' } }, /theme\.head: there is no file/);
+    fails({ seo: { image: './missing.png' } }, /seo\.image: there is no file/);
+    fails({ seo: { author: 5 } }, /seo\.author: should be text/);
+    fails({ seo: { pages: { [B]: { image: './missing.png' } } } }, /seo\.pages.*\.image: there is no file/);
     fails({ menu: ['/about'] }, /menu: should be a list of pairs/);
     fails({ menu: { About: 'about' } }, /menu\['About'\]: "about" is not a page/);
     fails({ menu: { Bad: 'javascript:alert(1)' } }, /menu\['Bad'\]/);

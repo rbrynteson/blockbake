@@ -17,16 +17,19 @@ import { parseNotionId } from '../util/ids.js';
  * @property {'hold' | 'publish'} newPages
  * @property {Record<string, string>} menu Label to page or web address.
  * @property {{ text: string, links: Record<string, string> }} social Words before the icons, and network to address.
- * @property {{ accent: string, font: string, css?: string, header?: string, footer?: string, favicon?: string }} theme
- * @property {{ indexing: boolean, description: string, pages: Record<string, { title?: string, description?: string }> }} seo
+ * @property {{ accent: string, font: string, css?: string, head?: string, header?: string, footer?: string, favicon?: string }} theme
+ * @property {{ google: string }} analytics
+ * @property {{ indexing: boolean, description: string, author: string, image: string, pages: Record<string, { title?: string, description?: string, author?: string, image?: string }> }} seo
+ *   Each image is a web address or the full path of a file.
  * @property {Record<string, string>} redirects
  * @property {{ maxPageDrop: number }} checks
  */
 
 const FIELDS = {
-    '': ['domain', 'siteName', 'language', 'home', 'slugs', 'exclude', 'include', 'newPages', 'menu', 'social', 'theme', 'seo', 'redirects', 'checks'],
-    theme: ['accent', 'font', 'css', 'header', 'footer', 'favicon'],
-    seo: ['indexing', 'description', 'pages'],
+    '': ['domain', 'siteName', 'language', 'home', 'slugs', 'exclude', 'include', 'newPages', 'menu', 'social', 'theme', 'analytics', 'seo', 'redirects', 'checks'],
+    theme: ['accent', 'font', 'css', 'head', 'header', 'footer', 'favicon'],
+    analytics: ['google'],
+    seo: ['indexing', 'description', 'author', 'image', 'pages'],
     checks: ['maxPageDrop'],
 };
 
@@ -181,7 +184,7 @@ export function validateConfig(raw, siteDir) {
     if (!['system', 'serif', 'mono'].includes(font)) fail('theme.font', `"${font}" is not a choice.`, "Use 'system', 'serif' or 'mono'.");
     /** @type {any} */
     const theme = { accent, font };
-    for (const name of ['css', 'header', 'footer', 'favicon']) {
+    for (const name of ['css', 'head', 'header', 'footer', 'favicon']) {
         const value = text(themeRaw[name], `theme.${name}`, '');
         if (!value) continue;
         theme[name] = path.resolve(siteDir, value);
@@ -190,6 +193,19 @@ export function validateConfig(raw, siteDir) {
     if (theme.favicon && !/\.(svg|png|ico)$/i.test(theme.favicon)) {
         fail('theme.favicon', 'is not a supported image.', 'Use an .svg, .png or .ico file.');
     }
+
+    const google = text(group(raw.analytics, 'analytics').google, 'analytics.google', '');
+    if (google && !/^G-[A-Z0-9]{4,20}$/.test(google)) {
+        fail('analytics.google', `"${google}" is not a Measurement ID.`, "It looks like 'G-XXXXXXXXXX'. Find it in Google Analytics under Admin, Data streams.");
+    }
+
+    const image = (value, field) => {
+        const source = text(value, field, '');
+        if (!source || isWebAddress(source)) return source;
+        const file = path.resolve(siteDir, source);
+        if (!existsSync(file)) fail(field, `there is no file at ${source}.`, 'Add the image to your site folder, or use its full web address.');
+        return file;
+    };
 
     /** @type {LoadedConfig['seo']['pages']} */
     const seoPages = {};
@@ -201,15 +217,25 @@ export function validateConfig(raw, siteDir) {
             continue;
         }
         for (const name of Object.keys(value)) {
-            if (!['title', 'description'].includes(name)) fail(`${field}.${name}`, 'is not a setting Blockbake knows.', 'Choices here: title, description.');
+            if (!['title', 'description', 'author', 'image'].includes(name)) fail(`${field}.${name}`, 'is not a setting Blockbake knows.', 'Choices here: title, description, author, image.');
         }
         if (pageId) {
             seoPages[pageId] = {
                 title: text(value.title, `${field}.title`, undefined),
                 description: text(value.description, `${field}.description`, undefined),
+                author: text(value.author, `${field}.author`, undefined),
+                image: image(value.image, `${field}.image`),
             };
         }
     }
+
+    const seo = {
+        indexing,
+        description: text(seoRaw.description, 'seo.description', ''),
+        author: text(seoRaw.author, 'seo.author', ''),
+        image: image(seoRaw.image, 'seo.image'),
+        pages: seoPages,
+    };
 
     /** @type {Record<string, string>} */
     const redirects = {};
@@ -248,7 +274,8 @@ export function validateConfig(raw, siteDir) {
         menu,
         social,
         theme,
-        seo: { indexing, description: text(seoRaw.description, 'seo.description', ''), pages: seoPages },
+        analytics: { google },
+        seo,
         redirects,
         checks: { maxPageDrop },
     };

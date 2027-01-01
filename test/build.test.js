@@ -3,9 +3,11 @@ import { mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { runInNewContext } from 'node:vm';
 import { run } from '../src/cli/main.js';
 import { redirects } from '../src/site/extras.js';
 import { makeSite } from './fixtures/helpers.js';
+import { png } from './fixtures/images.js';
 import { dashed, p, text } from './fixtures/notion.js';
 import { IDS } from './fixtures/sample-site.js';
 
@@ -148,6 +150,68 @@ test('theme files replace the menu and social links', async (t) => {
     assert.match(out, /"menu" is not shown, because theme\.header/);
     assert.match(out, /"social" is not shown, because theme\.footer/);
     assert.doesNotMatch(await site.read('dist/index.html'), /<nav|site-footer/);
+});
+
+test('pages can have an author and a share image', async (t) => {
+    const { site } = await built(t, LIVE);
+    await site.write('share.png', png(40, 20));
+    await site.write('notes.txt', 'not an image');
+    const seo = (values) => site.configure({ ...LIVE, seo: { indexing: true, author: 'Ann "A" Lee', image: './share.png', ...values } });
+    const tags = async (page) => {
+        const html = await site.read(`dist/${page}.html`);
+        return [html.match(/name="author" content="([^"]*)"/)?.[1], html.match(/og:image" content="([^"]*)"/)?.[1]];
+    };
+    await seo({ pages: { [IDS.plots]: { author: 'Bo', image: 'https://img.example/a.png' }, [IDS.home]: { image: 'share.png' } } });
+    assert.equal((await site.run('build')).code, 0);
+    const shared = /^https:\/\/garden\.example(\/media\/share-[0-9a-f]{16}\.png)$/;
+    assert.deepEqual(await tags('plots-and-fees'), ['Bo', 'https://img.example/a.png']);
+    const [author, image] = await tags('index');
+    assert.equal(author, 'Ann &quot;A&quot; Lee');
+    assert.match(image, shared);
+    assert.equal((await tags('volunteer'))[1], image);
+    assert.ok(Object.keys(await site.snapshot('dist')).includes(image.match(shared)[1].slice(1)));
+    assert.equal((await site.run('check')).code, 0);
+
+    // The site's image does not replace one the page already has.
+    await seo({});
+    await site.run('build');
+    assert.doesNotMatch((await tags('index'))[1], /share-/);
+
+    await seo({ image: './notes.txt' });
+    assert.match((await site.run('build')).error, /notes\.txt can't be used as a share image/);
+});
+
+test('code for the head is added as written', async (t) => {
+    const { site } = await built(t);
+    await site.write('head.html', '<meta name="verify" content="$& 1">\n');
+    await site.configure({ exclude: [IDS.draft], theme: { head: './head.html' } });
+    await site.run('build');
+    for (const page of ['index', 'volunteer', '404']) assert.match(await site.read(`dist/${page}.html`), /<meta name="verify" content="\$& 1">\n<\/head>/);
+});
+
+test('Google Analytics only runs on the real domain', async (t) => {
+    const { site } = await built(t, { ...LIVE, analytics: { google: 'G-ABC1234567' } });
+    const code = (await site.read('dist/volunteer.html')).match(/<script>([^]*?)<\/script>/)?.[1] ?? '';
+    const visit = (hostname) => {
+        const added = [];
+        const window = { location: { hostname }, document: { createElement: () => ({}), head: { append: (item) => added.push(item) } } };
+        window.window = window;
+        runInNewContext(code, window);
+        return { added, sent: (window.dataLayer ?? []).map((item) => [...item].slice(0, 2).map(String)) };
+    };
+    for (const host of ['garden.example', 'www.garden.example']) {
+        const { added, sent } = visit(host);
+        assert.equal(added.length, 1);
+        assert.equal(added[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-ABC1234567');
+        assert.equal(sent[0][0], 'js');
+        assert.deepEqual(sent[1], ['config', 'G-ABC1234567']);
+    }
+    for (const host of ['localhost', 'garden.someone.workers.dev', 'notgarden.example']) assert.deepEqual(visit(host), { added: [], sent: [] });
+    assert.equal((await site.run('check')).code, 0);
+
+    await site.configure({ exclude: [IDS.draft], analytics: { google: 'G-ABC1234567' } });
+    assert.match((await site.run('build')).out, /Google Analytics is off until you add your domain/);
+    assert.doesNotMatch(await site.read('dist/index.html'), /<script/);
 });
 
 test('a page excluded after the pull is gone from the next build', async (t) => {

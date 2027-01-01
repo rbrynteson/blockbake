@@ -40,16 +40,23 @@ export default {
         accent: '#1f6feb',
         font: 'system', // or 'serif' or 'mono'
         // css: './custom.css',
+        // head: './head.html',
         // header: './header.html',
         // footer: './footer.html',
+    },
+
+    analytics: {
+        // google: 'G-XXXXXXXXXX',
     },
 
     seo: {
         // Change to true when the site is ready for search engines. This needs a domain.
         indexing: false,
         description: '',
+        // author: 'Your Name',
+        // image: './share.png',
         pages: {
-            // 'NOTION_PAGE_ID': { title: '...', description: '...' },
+            // 'NOTION_PAGE_ID': { title: '...', description: '...', author: '...', image: './photo.jpg' },
         },
     },
 

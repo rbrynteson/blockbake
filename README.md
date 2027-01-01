@@ -5,7 +5,7 @@
 Write in Notion. Blockbake turns a page and everything under it into a plain,
 fast website on your own domain, and keeps it up to date every night.
 
-- **Fast.** Visitors get a small HTML page and one stylesheet, with no JavaScript.
+- **Fast.** Visitors get a small HTML page and one stylesheet, with no JavaScript unless you add some.
 - **Free to run.** Works with the free plans of Notion, GitHub and Cloudflare.
 - **Private by default.** Your Notion pages don't need to be public, and [new pages stay off the site](#add-a-new-page) until you approve them.
 - **Safe.** If an update fails, the site that is online stays as it was.
@@ -396,11 +396,15 @@ Wherever a page is needed, you can use its Notion link or its ID.
 | `theme.accent` | Color of links and highlights |
 | `theme.font` | `'system'`, `'serif'` or `'mono'` |
 | `theme.css` | Your own CSS file, added after the default styles |
+| `theme.head` | HTML file added to the head of every page. See [Analytics and other code](#analytics-and-other-code). |
 | `theme.header`, `theme.footer` | Your own HTML files for the top and bottom of every page. They replace `menu` and `social`. |
 | `theme.favicon` | Image for the browser tab. The default is your home page's icon. |
+| `analytics.google` | Google Analytics Measurement ID, such as `'G-XXXXXXXXXX'` |
 | `seo.indexing` | `true` lets search engines list the site. This needs a `domain`. |
 | `seo.description` | Description of the home page in search results |
-| `seo.pages` | Your own title or description for single pages |
+| `seo.author` | Author of every page |
+| `seo.image` | Image for link previews of pages that have none |
+| `seo.pages` | Title, description, author or image for single pages. See [Authors and share images](#authors-and-share-images). |
 | `redirects` | Old addresses to new ones, such as `'/old': '/new'` |
 | `checks.maxPageDrop` | Stop if this share of pages disappears at once. `0.3` means 30%. |
 
@@ -432,6 +436,57 @@ Notion, its menu item goes away too, and the next update shows a warning.
 `x` and `youtube`. The icons appear in the order you write them, after the `text` if
 you add any. They are part of your site, so these networks can't track your visitors
 unless they select one. An email address here is public, so spammers can find it too.
+
+### Authors and share images
+
+When someone shares a link to your site, apps such as LinkedIn and Slack show a
+preview. Its image is the page's cover or first image. You can choose another one, and
+name the author (this needs Blockbake 0.8.0 or newer):
+
+```js
+seo: {
+    indexing: true,
+    author: 'Your Name',
+    image: './share.png',
+    pages: {
+        'NOTION_LINK': { author: 'Guest Writer', image: './summer.jpg' },
+    },
+},
+```
+
+`author` and `image` are for the whole site. The ones under `pages` are for single
+pages. The site's `image` is only used on pages that don't have one of their own.
+
+An image can be a file in your site folder or a web address. Use a PNG or JPG that is
+1200 by 630 pixels. Previews need a `domain`. Apps remember them, so a change can take
+a while to show.
+
+### Analytics and other code
+
+**Google Analytics.** Add your Measurement ID (this needs Blockbake 0.8.0 or newer):
+
+```js
+analytics: {
+    google: 'G-XXXXXXXXXX',
+},
+```
+
+It only counts visits to your own `domain`, not previews on your computer. Google
+Analytics uses cookies, so some countries require you to ask visitors first. Blockbake
+doesn't add a consent banner. It also makes pages heavier. Cloudflare Web Analytics is
+a lighter choice that needs no setting here. You can turn it on in Cloudflare.
+
+**Other tools.** Save the code the tool gives you in a file named `head.html`, and add
+it to `theme`:
+
+```js
+theme: {
+    head: './head.html',
+},
+```
+
+Blockbake adds the file to every page exactly as you wrote it, including in previews.
+Only use code from services you trust, because it can read and change your pages.
 
 ## Commands
 

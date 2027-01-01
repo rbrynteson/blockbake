@@ -2,14 +2,17 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { readImageInfo } from '../content/image-info.js';
 import { readLock, writeLock } from '../content/lock.js';
 import { assignSlugs } from '../content/slugs.js';
+import { stripDetails } from '../content/strip-details.js';
 import { CONTENT_DIR, readContent, withoutExcluded } from '../content/store.js';
 import { attributes, escapeHtml } from '../render/html.js';
 import { Renderer } from '../render/renderer.js';
 import { UserError } from '../util/errors.js';
 import { discardDir, makeTempDir, readText, replaceDir } from '../util/files.js';
 import { Warnings } from '../util/warnings.js';
+import { googleAnalytics } from './analytics.js';
 import { emojiFavicon, headers, redirects, robots, sitemap } from './extras.js';
 import { resolveMenu } from './navigation.js';
 import { renderDocument } from './shell.js';
@@ -68,7 +71,14 @@ export async function buildSite(siteDir, config) {
             if (!config.theme[file] || !Object.keys(values).length) continue;
             warnings.add({ message: `"${setting}" is not shown, because theme.${file} replaces it.` });
         }
+        if (config.analytics.google && !config.domain) {
+            warnings.add({ message: 'Google Analytics is off until you add your domain to the config.' });
+        }
+        const shareImage = shareImages(write);
+        const defaultImage = await shareImage(config.seo.image);
+        const head = (config.theme.head && (await readText(config.theme.head))) || '';
         const shell = {
+            head: `${googleAnalytics(config)}\n${head}`,
             config,
             menu: config.theme.header ? [] : resolveMenu(config, paths, lock, warnings),
             stylesheet,
@@ -86,7 +96,8 @@ export async function buildSite(siteDir, config) {
                 title: seo.title || page.title,
                 description: seo.description || (page.id === config.home && config.seo.description) || firstText(page, renderer),
                 path: urlPath,
-                image: firstImage(page),
+                author: seo.author || config.seo.author,
+                image: (await shareImage(seo.image)) || firstImage(page) || defaultImage,
                 cover: renderCover(page, renderer),
                 body: renderBody(page, renderer),
             });
@@ -160,6 +171,31 @@ function firstText(page, r) {
         return text.length <= 160 ? text : `${text.slice(0, 159).replace(/\s+\S*$/, '')}…`;
     }
     return undefined;
+}
+
+/**
+ * Publishes the images chosen in the config for link previews, each one once.
+ * @param {(name: string, data: Buffer) => Promise<void>} write
+ */
+function shareImages(write) {
+    /** @type {Map<string, string>} */
+    const done = new Map();
+    /** @param {string | undefined} source A web address or a file. */
+    return async (source) => {
+        if (!source || /^https?:/i.test(source)) return source;
+        const saved = done.get(source);
+        if (saved) return saved;
+        const data = await readFile(source);
+        const info = readImageInfo(data);
+        if (!info || !['gif', 'jpg', 'png', 'webp'].includes(info.extension)) {
+            throw new UserError(`${path.basename(source)} can't be used as a share image.`, 'Use a PNG, JPG, WebP or GIF file.');
+        }
+        const clean = stripDetails(data, info.extension, info.orientation);
+        const name = `/media/share-${createHash('sha256').update(clean).digest('hex').slice(0, 16)}.${info.extension}`;
+        await write(name, clean);
+        done.set(source, name);
+        return name;
+    };
 }
 
 /** @param {import('../render/renderer.js').SavedPage} page */

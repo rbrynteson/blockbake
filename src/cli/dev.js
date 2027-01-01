@@ -80,6 +80,7 @@ export default async function dev({ siteDir, options: { port: portText }, print,
 }
 
 /** @param {import('../config/validate.js').LoadedConfig} config */
-function watchedFiles({ theme }) {
-    return new Set([theme.css, theme.header, theme.footer, theme.favicon].filter((file) => file !== undefined));
+function watchedFiles({ theme, seo }) {
+    const images = [seo.image, ...Object.values(seo.pages).map((page) => page.image)].filter((image) => image && !/^https?:/i.test(image));
+    return new Set([...images, theme.css, theme.head, theme.header, theme.footer, theme.favicon].filter((file) => file !== undefined));
 }
