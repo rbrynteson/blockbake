@@ -43,15 +43,16 @@ export const NETWORKS = {
  */
 
 /**
- * Finds the address of every menu item. One whose page is not on the site is left out,
+ * Finds the address of every link in a menu. One whose page is not on the site is left out,
  * so deleting a page in Notion does not stop updates.
+ * @param {Record<string, string>} menu Label to page or web address.
  * @param {import('../config/validate.js').LoadedConfig} config
  * @param {Map<string, string>} paths Page ID to address.
  * @param {import('../content/slugs.js').LockFile} lock
  * @param {import('../util/warnings.js').Warnings} warnings
  * @returns {MenuItem[]}
  */
-export function resolveMenu(config, paths, lock, warnings) {
+export function resolveMenu(menu, config, paths, lock, warnings) {
     /** @type {Map<string, string>} Lowercase path to address. */
     const known = new Map([...paths.values()].map((path) => [path.toLowerCase(), path]));
     for (const [old, id] of Object.entries(lock.redirects)) {
@@ -76,10 +77,10 @@ export function resolveMenu(config, paths, lock, warnings) {
         return address && address + rest;
     };
     const items = [];
-    for (const [label, target] of Object.entries(config.menu)) {
+    for (const [label, target] of Object.entries(menu)) {
         const href = find(target);
         if (href) items.push({ label, href });
-        else warnings.add({ message: `The menu item "${label}" was left out, because its page is not on the site.` });
+        else warnings.add({ message: `The link "${label}" was left out, because its page is not on the site.` });
     }
     return items;
 }
@@ -97,6 +98,11 @@ export function renderHeader(siteName, menu, current) {
         return `<li><a${attributes({ href, 'aria-current': here })}>${escapeHtml(label)}</a></li>`;
     });
     return `<header class="site-header">${name}<nav><ul>${items.join('')}</ul></nav></header>`;
+}
+
+/** @param {MenuItem[]} links */
+export function renderLinks(links) {
+    return links.map(({ label, href }) => `<a${attributes({ href })}>${escapeHtml(label)}</a>`).join(' ');
 }
 
 /** @param {import('../config/validate.js').LoadedConfig['social']} social */

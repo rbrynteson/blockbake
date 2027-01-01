@@ -44,6 +44,10 @@ test('names the field that needs fixing', () => {
     fails({ exclude: B }, /exclude: should be a list/);
     fails({ analytics: { google: 'UA-12345-1' } }, /analytics\.google: .*Measurement ID/);
     fails({ analytics: { google: "G-1234');x('" } }, /analytics\.google/);
+    fails({ analytics: { cookieBanner: 'true' } }, /cookieBanner: should be true or false/);
+    fails({ analytics: { cookieBanner: { colour: 'red' } } }, /cookieBanner\.colour: is not a setting.*decline/);
+    fails({ analytics: { cookieBanner: { links: { Privacy: 'privacy' } } } }, /cookieBanner\.links\['Privacy'\]: "privacy" is not a page/);
+    assert.equal(check({}).analytics.cookieBanner, null);
     fails({ theme: { head: './missing.html' } }, /theme\.head: there is no file/);
     fails({ seo: { image: './missing.png' } }, /seo\.image: there is no file/);
     fails({ seo: { author: 5 } }, /seo\.author: should be text/);

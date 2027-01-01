@@ -20,6 +20,13 @@
  */
 
 /**
+ * @typedef {object} AnalyticsConfig
+ * @property {string} [google] Google Analytics Measurement ID, such as 'G-XXXXXXXXXX'.
+ * @property {boolean | { text?: string, accept?: string, decline?: string, settings?: string, links?: Record<string, string> }} [cookieBanner]
+ *   Ask visitors before Google Analytics starts. Default false.
+ */
+
+/**
  * @typedef {object} SiteConfig
  * @property {string} [domain] Such as 'example.com'. Required when indexing is on.
  * @property {string} siteName
@@ -34,7 +41,7 @@
  * @property {{ text?: string, email?: string, facebook?: string, github?: string, instagram?: string, linkedin?: string, x?: string, youtube?: string }} [social]
  *   Your addresses, shown as icons at the bottom of every page, with optional text in front.
  * @property {ThemeConfig} [theme]
- * @property {{ google?: string }} [analytics] Google Analytics Measurement ID, such as 'G-XXXXXXXXXX'.
+ * @property {AnalyticsConfig} [analytics]
  * @property {SeoConfig} [seo]
  * @property {Record<string, string>} [redirects] Old path to new path.
  * @property {{ maxPageDrop?: number }} [checks]

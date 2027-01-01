@@ -400,6 +400,7 @@ Wherever a page is needed, you can use its Notion link or its ID.
 | `theme.header`, `theme.footer` | Your own HTML files for the top and bottom of every page. They replace `menu` and `social`. |
 | `theme.favicon` | Image for the browser tab. The default is your home page's icon. |
 | `analytics.google` | Google Analytics Measurement ID, such as `'G-XXXXXXXXXX'` |
+| `analytics.cookieBanner` | `true` asks visitors before Google Analytics starts. See [Cookie banner](#cookie-banner). |
 | `seo.indexing` | `true` lets search engines list the site. This needs a `domain`. |
 | `seo.description` | Description of the home page in search results |
 | `seo.author` | Author of every page |
@@ -464,7 +465,9 @@ a while to show.
 
 ### Analytics and other code
 
-**Google Analytics.** Add your Measurement ID (this needs Blockbake 0.8.0 or newer):
+#### Google Analytics
+
+Add your Measurement ID (this needs Blockbake 0.8.0 or newer):
 
 ```js
 analytics: {
@@ -473,11 +476,45 @@ analytics: {
 ```
 
 It only counts visits to your own `domain`, not previews on your computer. Google
-Analytics uses cookies, so some countries require you to ask visitors first. Blockbake
-doesn't add a consent banner. It also makes pages heavier. Cloudflare Web Analytics is
+Analytics uses cookies, so some countries require you to ask visitors first. See
+[Cookie banner](#cookie-banner). It also makes pages heavier. Cloudflare Web Analytics is
 a lighter choice that needs no setting here. You can turn it on in Cloudflare.
 
-**Other tools.** Save the code the tool gives you in a file named `head.html`, and add
+#### Cookie banner
+
+The banner is optional and off by default. To ask visitors before Google Analytics
+starts, add this line (it needs Blockbake 0.8.1 or newer):
+
+```js
+analytics: {
+    google: 'G-XXXXXXXXXX',
+    cookieBanner: true,
+},
+```
+
+Nothing loads from Google until a visitor selects **Accept**. Their choice is
+remembered for a year on that device. They can change it with the **Cookie settings**
+link at the bottom of every page. The banner also appears in previews, but Google
+Analytics doesn't start there.
+
+You can use your own words, and link to a privacy policy:
+
+```js
+cookieBanner: {
+    text: 'We use cookies to count visits. Is that OK?',
+    accept: 'Accept',
+    decline: 'Decline',
+    settings: 'Cookie settings',
+    links: { 'Privacy policy': '/privacy' },
+},
+```
+
+The banner only controls `analytics.google`, not code in `theme.head`. Rules differ
+between countries, so check what yours requires.
+
+#### Other tools
+
+Save the code the tool gives you in a file named `head.html`, and add
 it to `theme`:
 
 ```js

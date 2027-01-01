@@ -36,7 +36,7 @@ body {
     overflow-wrap: break-word;
 }
 
-main, .site-header, .site-footer {
+main, .site-header, .site-footer, .cookie-settings, .cookie-banner div {
     max-width: 46rem;
     margin: 0 auto;
     padding: 0 1.25rem;
@@ -254,6 +254,67 @@ img.page-icon {
     object-fit: contain;
 }
 
+.cookie-settings {
+    padding-bottom: 1.5rem;
+}
+
+.cookie-settings button {
+    padding: .5rem 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: .9rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Sticks to the bottom of the window, and never covers the end of the page. */
+.cookie-banner {
+    position: sticky;
+    bottom: 0;
+    border-top: 1px solid var(--line);
+    background: var(--soft);
+}
+
+.cookie-banner div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.5rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+.cookie-banner p {
+    margin: 0;
+}
+
+.cookie-banner p:first-child {
+    flex: 1 1 18rem;
+}
+
+/* Both choices look the same, so neither one is pushed. */
+.cookie-banner button {
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    background: var(--page);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.cookie-banner button:hover {
+    background: var(--ink);
+    color: var(--page);
+}
+
+:is(.cookie-banner, .cookie-settings)[hidden] {
+    display: none;
+}
+
 blockquote {
     padding: .1rem 0 .1rem 1.1rem;
     border-left: 3px solid var(--ink);
@@ -450,7 +511,7 @@ span[class*="bg-"] { padding: .1em .2em; border-radius: 3px; }
 .bg-red { --tint: var(--red); }
 
 @media print {
-    .site-header, .site-footer, .skip {
+    .site-header, .site-footer, .cookie-settings, .cookie-banner, .skip {
         display: none;
     }
 }

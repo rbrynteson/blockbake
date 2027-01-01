@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { slugProblem } from '../content/slugs.js';
+import { BANNER_TEXT } from '../site/analytics.js';
 import { NETWORKS } from '../site/navigation.js';
 import { UserError } from '../util/errors.js';
 import { parseNotionId } from '../util/ids.js';
@@ -18,7 +19,7 @@ import { parseNotionId } from '../util/ids.js';
  * @property {Record<string, string>} menu Label to page or web address.
  * @property {{ text: string, links: Record<string, string> }} social Words before the icons, and network to address.
  * @property {{ accent: string, font: string, css?: string, head?: string, header?: string, footer?: string, favicon?: string }} theme
- * @property {{ google: string }} analytics
+ * @property {{ google: string, cookieBanner: null | (typeof BANNER_TEXT & { links: Record<string, string> }) }} analytics
  * @property {{ indexing: boolean, description: string, author: string, image: string, pages: Record<string, { title?: string, description?: string, author?: string, image?: string }> }} seo
  *   Each image is a web address or the full path of a file.
  * @property {Record<string, string>} redirects
@@ -28,7 +29,7 @@ import { parseNotionId } from '../util/ids.js';
 const FIELDS = {
     '': ['domain', 'siteName', 'language', 'home', 'slugs', 'exclude', 'include', 'newPages', 'menu', 'social', 'theme', 'analytics', 'seo', 'redirects', 'checks'],
     theme: ['accent', 'font', 'css', 'head', 'header', 'footer', 'favicon'],
-    analytics: ['google'],
+    analytics: ['google', 'cookieBanner'],
     seo: ['indexing', 'description', 'author', 'image', 'pages'],
     checks: ['maxPageDrop'],
 };
@@ -148,17 +149,21 @@ export function validateConfig(raw, siteDir) {
     const newPages = raw.newPages ?? 'hold';
     if (!['hold', 'publish'].includes(newPages)) fail('newPages', `"${newPages}" is not a choice.`, "Use 'hold' or 'publish'.");
 
-    /** @type {Record<string, string>} */
-    const menu = {};
-    for (const [key, value] of Object.entries(group(raw.menu, 'menu'))) {
-        const field = `menu['${key}']`;
-        const label = key.trim();
-        const target = text(value, field, '');
-        if (!label) fail(field, 'has no name.', "Write it as 'Calendar': '/calendar'.");
-        else if (/^\/(?!\/)\S*$/.test(target) || isWebAddress(target)) menu[label] = target;
-        else if (parseNotionId(target)) menu[label] = `/${parseNotionId(target)}`;
-        else if (typeof value === 'string') fail(field, `"${target}" is not a page or web address.`, "Use something like '/calendar' or a Notion link.");
-    }
+    const links = (list, name) => {
+        /** @type {Record<string, string>} */
+        const found = {};
+        for (const [key, value] of Object.entries(group(list, name))) {
+            const field = `${name}['${key}']`;
+            const label = key.trim();
+            const target = text(value, field, '');
+            if (!label) fail(field, 'has no name.', "Write it as 'Calendar': '/calendar'.");
+            else if (/^\/(?!\/)\S*$/.test(target) || isWebAddress(target)) found[label] = target;
+            else if (parseNotionId(target)) found[label] = `/${parseNotionId(target)}`;
+            else if (typeof value === 'string') fail(field, `"${target}" is not a page or web address.`, "Use something like '/calendar' or a Notion link.");
+        }
+        return found;
+    };
+    const menu = links(raw.menu, 'menu');
 
     /** @type {LoadedConfig['social']} */
     const social = { text: '', links: {} };
@@ -194,9 +199,25 @@ export function validateConfig(raw, siteDir) {
         fail('theme.favicon', 'is not a supported image.', 'Use an .svg, .png or .ico file.');
     }
 
-    const google = text(group(raw.analytics, 'analytics').google, 'analytics.google', '');
+    const analyticsRaw = group(raw.analytics, 'analytics');
+    const google = text(analyticsRaw.google, 'analytics.google', '');
     if (google && !/^G-[A-Z0-9]{4,20}$/.test(google)) {
         fail('analytics.google', `"${google}" is not a Measurement ID.`, "It looks like 'G-XXXXXXXXXX'. Find it in Google Analytics under Admin, Data streams.");
+    }
+
+    /** @type {LoadedConfig['analytics']['cookieBanner']} */
+    let cookieBanner = null;
+    const bannerRaw = analyticsRaw.cookieBanner ?? false;
+    if (bannerRaw === true || isObject(bannerRaw)) {
+        const words = { ...BANNER_TEXT };
+        for (const key of Object.keys(bannerRaw)) {
+            const field = `analytics.cookieBanner.${key}`;
+            if (Object.hasOwn(words, key)) words[key] = text(bannerRaw[key], field, '') || words[key];
+            else if (key !== 'links') fail(field, 'is not a setting Blockbake knows.', `Choices here: ${Object.keys(BANNER_TEXT).join(', ')}, links.`);
+        }
+        cookieBanner = { ...words, links: links(bannerRaw.links, 'analytics.cookieBanner.links') };
+    } else if (bannerRaw !== false) {
+        fail('analytics.cookieBanner', 'should be true or false.', 'Remove any quotes, or write your own words as { text: \'...\' }.');
     }
 
     const image = (value, field) => {
@@ -274,7 +295,7 @@ export function validateConfig(raw, siteDir) {
         menu,
         social,
         theme,
-        analytics: { google },
+        analytics: { google, cookieBanner },
         seo,
         redirects,
         checks: { maxPageDrop },

@@ -47,6 +47,7 @@ export default {
 
     analytics: {
         // google: 'G-XXXXXXXXXX',
+        // cookieBanner: true,
     },
 
     seo: {

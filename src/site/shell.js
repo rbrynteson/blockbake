@@ -8,6 +8,7 @@ import { renderFooter, renderHeader } from './navigation.js';
  * @property {string} head HTML added at the end of the page's head.
  * @property {string} header HTML that replaces the built-in header.
  * @property {string} footer HTML that replaces the built-in footer.
+ * @property {string} cookies Cookie banner, or nothing.
  * @property {import('./navigation.js').MenuItem[]} menu
  * @property {string} [favicon]
  */
@@ -17,7 +18,7 @@ import { renderFooter, renderHeader } from './navigation.js';
  * @param {Shell} shell
  * @param {{ title: string, description?: string, author?: string, path?: string, image?: string, cover?: string, body: string, noindex?: boolean }} page
  */
-export function renderDocument({ config, stylesheet, head: extraHead, header, footer, menu, favicon }, page) {
+export function renderDocument({ config, stylesheet, head: extraHead, header, footer, cookies, menu, favicon }, page) {
     const isHome = page.path === '/';
     const title = isHome || page.title === config.siteName ? page.title : `${page.title} · ${config.siteName}`;
     const base = config.domain ? `https://${config.domain}` : '';
@@ -58,6 +59,7 @@ ${page.cover ?? ''}
 ${page.body}
 </main>
 ${footer || renderFooter(config.social)}
+${cookies}
 </body>
 </html>
 `;

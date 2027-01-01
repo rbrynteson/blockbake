@@ -12,7 +12,7 @@ import { Renderer } from '../render/renderer.js';
 import { UserError } from '../util/errors.js';
 import { discardDir, makeTempDir, readText, replaceDir } from '../util/files.js';
 import { Warnings } from '../util/warnings.js';
-import { googleAnalytics } from './analytics.js';
+import { cookieBanner, googleAnalytics } from './analytics.js';
 import { emojiFavicon, headers, redirects, robots, sitemap } from './extras.js';
 import { resolveMenu } from './navigation.js';
 import { renderDocument } from './shell.js';
@@ -77,10 +77,15 @@ export async function buildSite(siteDir, config) {
         const shareImage = shareImages(write);
         const defaultImage = await shareImage(config.seo.image);
         const head = (config.theme.head && (await readText(config.theme.head))) || '';
+        const banner = config.analytics.cookieBanner;
+        if (banner && !config.analytics.google) {
+            warnings.add({ message: 'The cookie banner is not shown, because Google Analytics is not set up.' });
+        }
         const shell = {
+            cookies: banner ? cookieBanner(config, resolveMenu(banner.links, config, paths, lock, warnings)) : '',
             head: `${googleAnalytics(config)}\n${head}`,
             config,
-            menu: config.theme.header ? [] : resolveMenu(config, paths, lock, warnings),
+            menu: config.theme.header ? [] : resolveMenu(config.menu, config, paths, lock, warnings),
             stylesheet,
             favicon,
             header: (config.theme.header && (await readText(config.theme.header))) || '',

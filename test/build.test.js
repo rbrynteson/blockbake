@@ -122,8 +122,8 @@ test('a menu and social links appear on every page', async (t) => {
     ]);
     assert.match(header(home), />Plots &amp; Fees</);
     assert.doesNotMatch(header(home), /aria-current/);
-    assert.match(result.out, /menu item "Gone" was left out/);
-    assert.match(result.out, /menu item "Secret" was left out/);
+    assert.match(result.out, /link "Gone" was left out/);
+    assert.match(result.out, /link "Secret" was left out/);
 
     const plots = await site.read('dist/plots-and-fees.html');
     assert.equal(plots.match(/aria-current="page"/g)?.length, 1);
@@ -229,6 +229,29 @@ test('Google Analytics only runs on the real domain', async (t) => {
     await site.configure({ exclude: [IDS.draft], analytics: { google: 'G-ABC1234567' } });
     assert.match((await site.run('build')).out, /Google Analytics is off until you add your domain/);
     assert.doesNotMatch(await site.read('dist/index.html'), /<script/);
+});
+
+test('the cookie banner is optional, and holds back Google Analytics', async (t) => {
+    const google = 'G-ABC1234567';
+    const links = { 'Privacy policy': '/questions', Gone: '/gone' };
+    const { site, result } = await built(t, { ...LIVE, analytics: { google, cookieBanner: { text: 'Cookies & <us>?', accept: 'Yes', links } } });
+    assert.match(result.out, /link "Gone" was left out/);
+    const html = await site.read('dist/volunteer.html');
+    const [head, body] = html.split('</head>');
+    assert.doesNotMatch(head, /<script|googletagmanager/);
+    assert.doesNotMatch(html, /<script[^>]*\ssrc/);
+    assert.match(body, /<section class="cookie-banner"[^>]* hidden>/);
+    assert.match(body, /Cookies &amp; &lt;us&gt;\? <a href="\/questions">Privacy policy<\/a><\/p>/);
+    assert.match(body, />Decline<\/button> <button type="button" value="yes">Yes</);
+    assert.equal((await site.run('check')).code, 0);
+
+    await site.configure({ ...LIVE, analytics: { google, cookieBanner: false } });
+    await site.run('build');
+    assert.doesNotMatch(await site.read('dist/index.html'), /cookie/);
+
+    await site.configure({ ...LIVE, analytics: { cookieBanner: true } });
+    assert.match((await site.run('build')).out, /cookie banner is not shown, because Google Analytics is not set up/);
+    assert.doesNotMatch(await site.read('dist/index.html'), /cookie|<script/);
 });
 
 test('a page excluded after the pull is gone from the next build', async (t) => {
